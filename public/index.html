@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bullpen · a small office for your team, and a paper every morning</title>
+<meta name="description" content="Everyone gets a desk with a lamp: amber when you're heads-down, green when you're free, red when you're stuck. Every morning the office cat drops off a paper with what actually happened yesterday.">
+<meta name="theme-color" content="#f1f0ec">
+<meta property="og:title" content="bullpen">
+<meta property="og:description" content="A small office for your team, and a paper that prints itself every morning.">
+<meta property="og:image" content="/img/og.png">
+<link rel="icon" href="/img/copy.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script>
+  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {} var h = new Date().getHours();
+    document.documentElement.setAttribute('data-look', p || (h >= 18 || h < 7 ? 'dark' : 'light')); })();
+</script>
+</head>
+<body>
+<div class="paper-glow" aria-hidden="true"></div>
+<header class="stop">
+  <a class="brand" href="/"><img src="/img/copy.png" alt="" width="28" height="28">bullpen</a>
+  <nav aria-label="On this page">
+    <a href="#paper">The paper</a>
+    <a href="#day">A day</a>
+    <a href="#keeps">Your data</a>
+    <a class="out keep" href="https://djp7.pythonanywhere.com" rel="noopener">djp7</a>
+  </nav>
+</header>
+
+<main class="page">
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <p class="kicker"><i></i>A work tool, made for Netlify Unwrapped</p>
+        <h1><span class="l1">bull</span><span class="l2">p</span><span class="l3">en</span></h1>
+        <p class="tagline">A small office for your team, and a paper that <em>prints itself</em> every morning.</p>
+      </div>
+      <div>
+        <p class="lede">Everyone gets a desk with a lamp. Amber means heads-down. Green means come over. Red means stuck. When you ship something, write one line and the bell rings. Overnight it all gets turned into a <b>morning paper</b>, so the first thing your team reads is what actually happened.</p>
+        <div class="go">
+          <button class="btn" type="button" data-act="start"><span class="gem"></span>Start a floor</button>
+          <button class="btn ghost" type="button" data-act="pretend">Try it with a pretend team</button>
+        </div>
+        <p class="fine">No sign-up. You share one link with your team.</p>
+      </div>
+    </header>
+
+    <div class="stage wide" id="hero-stage">
+      <canvas id="hero-floor" role="img" aria-label="A pixel office. Six desks; Maya, Leo and Theo are focused, Priya is free with a coffee, Sam has his hand up because he's stuck, and Ines is out."></canvas>
+      <div class="tip" hidden></div>
+    </div>
+
+    <section class="band" id="paper" aria-labelledby="paper-t">
+      <h2 class="sec" id="paper-t">This morning's paper</h2>
+      <p class="sub">This is the one the pretend team got today. Yours is written from your team's notes, with a box that only you see: who's waiting on you.</p>
+      <article class="news" id="sample-paper"></article>
+    </section>
+
+    <section class="band" id="day" aria-labelledby="day-t">
+      <h2 class="sec" id="day-t">A day on the floor</h2>
+      <p class="sub">It's built for the first ten minutes of the morning and the moment you get stuck. The rest of the time it stays out of the way.</p>
+      <div class="day">
+        <div><canvas class="sky" data-h="7" width="60" height="10"></canvas><time>7:00</time><p>Copy, the office cat, drops <b>the paper</b> on every desk. Read it with your coffee.</p></div>
+        <div><canvas class="sky" data-h="10" width="60" height="10"></canvas><time>9:30</time><p>Lamps go <b>amber</b>. Headphones on. Nobody taps you on the shoulder.</p></div>
+        <div><canvas class="sky" data-h="14" width="60" height="10"></canvas><time>2:15</time><p>Sam's lamp goes <b>red</b>. The floor checks who has shipped something close, and points him to Maya.</p></div>
+        <div><canvas class="sky" data-h="19" width="60" height="10"></canvas><time>5:40</time><p>Leo writes "shipped the pricing page". <b>The bell rings</b>, and it's in tomorrow's paper.</p></div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="lamps-t">
+      <h2 class="sec" id="lamps-t">The lamps</h2>
+      <p class="sub">One click on your desk. Everyone can see the whole floor at a glance.</p>
+      <div class="lamps">
+        <div class="lampchip" style="--lc:var(--focused)"><i></i><div><b>Focused</b><span>Heads-down. Message me later.</span></div></div>
+        <div class="lampchip" style="--lc:var(--free)"><i></i><div><b>Free</b><span>Come over. I have time.</span></div></div>
+        <div class="lampchip" style="--lc:var(--stuck)"><i></i><div><b>Stuck</b><span>I need a hand with something.</span></div></div>
+        <div class="lampchip" style="--lc:#5b5f73"><i></i><div><b>Away</b><span>Lunch, a meeting, the dentist.</span></div></div>
+      </div>
+    </section>
+
+    <section class="band" id="keeps" aria-labelledby="keeps-t">
+      <h2 class="sec" id="keeps-t">What it keeps</h2>
+      <ul class="rules">
+        <li><b>Your notes, your lamp, your desk.</b> They're saved in a database so your teammates can see them and the paper can be written. Nothing else about you.</li>
+        <li><b>No accounts.</b> Your desk is tied to this browser with a key. If you want it on another device, your desk has a private link for that.</li>
+        <li><b>The paper is written by AI.</b> It reads the floor's notes from the last day and a half, through Netlify's AI Gateway, which doesn't store them.</li>
+        <li><b>Anyone with the floor link can join.</b> Keep it to your team, the same way you would with a shared doc.</li>
+      </ul>
+    </section>
+
+    <footer class="foot">
+      <span>Made by <a href="https://djp7.pythonanywhere.com">Dhruv</a></span>
+      <span>Runs on Netlify AI Gateway and Netlify Database</span>
+      <div class="look" role="group" aria-label="Day or night"><button type="button" data-look="light">Day</button><button type="button" data-look="dark">Night</button></div>
+    </footer>
+  </div>
+</main>
+<script type="module" src="/js/home.js"></script>
+</body>
+</html>

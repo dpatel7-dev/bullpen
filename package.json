@@ -1,0 +1,15 @@
+{
+  "name": "bullpen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small office for your team, and a paper that prints itself every morning. Made by Dhruv for Netlify Unwrapped 2026.",
+  "type": "module",
+  "engines": { "node": ">=20.12.2" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest",
+    "@netlify/database": "latest"
+  },
+  "devDependencies": {
+    "@netlify/functions": "latest"
+  }
+}

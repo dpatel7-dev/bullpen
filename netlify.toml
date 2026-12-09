@@ -1,0 +1,26 @@
+[build]
+  publish = "public"
+  command = "echo 'bullpen has no build step: the pages are plain files, and Netlify bundles the functions'"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# every floor opens the same page, which reads the floor from the address
+[[redirects]]
+  from = "/p/*"
+  to = "/team.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bullpen</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f1f0ec">
+<link rel="icon" href="/img/copy.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script>
+  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {} var h = new Date().getHours();
+    document.documentElement.setAttribute('data-look', p || (h >= 18 || h < 7 ? 'dark' : 'light')); })();
+</script>
+</head>
+<body>
+<div class="paper-glow" aria-hidden="true"></div>
+<header class="stop">
+  <a class="brand" href="/"><img src="/img/copy.png" alt="" width="28" height="28">bullpen</a>
+  <span class="team" id="team-name"></span>
+  <nav aria-label="Views">
+    <div class="toggle keep" role="group" aria-label="Paper or floor" id="views" hidden>
+      <button type="button" data-view="paper" aria-pressed="false"><span class="dot" id="unread" hidden></span>Paper</button>
+      <button type="button" data-view="floor" aria-pressed="true">Floor</button>
+    </div>
+    <button class="btn small ghost keep" type="button" id="invite" hidden style="margin-left:8px">Invite</button>
+  </nav>
+</header>
+
+<main class="wrap teamview" id="main">
+  <p class="printing" id="loading"><b>Opening the office<span class="dots"></span></b></p>
+
+  <section class="floorview" id="floorview" hidden>
+    <div class="stage floorstage" id="stage">
+      <canvas id="floor" role="img" aria-label="Your team's office floor"></canvas>
+      <div class="tip" hidden></div>
+    </div>
+    <div class="cols">
+      <aside class="desk glass" id="desk" aria-label="Your desk"></aside>
+      <section class="feed" aria-labelledby="feed-t">
+        <h3 id="feed-t">On the floor</h3>
+        <div id="feed"></div>
+      </section>
+    </div>
+  </section>
+
+  <section id="paperview" hidden>
+    <div class="paperbar">
+      <div class="left">
+        <label class="sr" for="issues">Back issues</label>
+        <select id="issues"></select>
+        <small id="paper-note"></small>
+      </div>
+      <div class="left">
+        <button class="btn small ghost" type="button" id="reprint" hidden>Stop the presses</button>
+        <button class="btn small ghost" type="button" id="print">Print it</button>
+      </div>
+    </div>
+    <div id="paper"></div>
+  </section>
+</main>
+<footer class="foot wrap" style="padding-top:20px">
+  <span>bullpen, made by <a href="https://djp7.pythonanywhere.com">Dhruv</a></span>
+  <div class="look" role="group" aria-label="Day or night"><button type="button" data-look="light">Day</button><button type="button" data-look="dark">Night</button></div>
+</footer>
+<div id="modal"></div>
+<script type="module" src="/js/team.js"></script>
+</body>
+</html>
