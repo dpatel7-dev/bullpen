@@ -1,5 +1,5 @@
 // The pretend company from the front page, copied into a real one so you can try everything.
-import { num, teamDay, type Sql } from './db.mts';
+import { num, teamDay, cleanOffice, type Sql } from './db.mts';
 import { SAMPLE_MEMBERS, SAMPLE_NOTES, SAMPLE_WEEK, SAMPLE_STANDUPS, SAMPLE_FLOORS } from '../../public/js/sample.js';
 
 type Person = { id: string; name: string; look?: any; status: string; now_text: string; bot?: string };
@@ -44,6 +44,7 @@ export async function seedCompany(db: Sql, org: string, productSlug: string, tz:
   let position = 1;
   for (const f of SAMPLE_FLOORS as any[]) {
     const slug = await newFloor(db, org, f.name, tz, !!f.locked, position++, true);
+    if (f.office) await db`UPDATE pens SET office = ${JSON.stringify(cleanOffice(f.office))}::jsonb WHERE slug = ${slug}`;
     await fill(db, slug, tz, f.members, f.notes, f.standups || []);
   }
 }

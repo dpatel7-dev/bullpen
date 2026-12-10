@@ -107,7 +107,7 @@ export async function deskOn(db: Sql, slug: string, v: Viewer): Promise<Me | nul
 export type FloorAccess = { pen: any; me: Me | null; admin: boolean; canView: boolean };
 
 export async function floorAccess(db: Sql, slug: string, v: Viewer): Promise<FloorAccess | null> {
-  const [pen] = await db`SELECT p.slug, p.name, p.tz, p.pretend, p.org, p.invite_code, p.hook_key, o.name AS org_name
+  const [pen] = await db`SELECT p.slug, p.name, p.tz, p.pretend, p.org, p.invite_code, p.hook_key, p.office, o.name AS org_name
                          FROM pens p LEFT JOIN orgs o ON o.slug = p.org WHERE p.slug = ${slug}`;
   if (!pen) return null;
   const me = await deskOn(db, slug, v);

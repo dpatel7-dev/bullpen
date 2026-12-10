@@ -1,6 +1,6 @@
 // A floor: the people at their desks, their lamps, and the notes they post.
 import type { Context } from '@netlify/functions';
-import { num, json, oops, text, teamDay, cleanLook, hashKey, randomKey, memberRow, noteRow, ints, parse, type Sql } from './db.mts';
+import { num, json, oops, text, teamDay, cleanLook, cleanOffice, hashKey, randomKey, memberRow, noteRow, ints, parse, type Sql } from './db.mts';
 import { suggestHelper } from './ai.mts';
 import { isOrgAdmin, type FloorAccess, type Viewer, type Me } from './auth.mts';
 
@@ -48,6 +48,7 @@ export async function floorOf(db: Sql, a: FloorAccess, v: Viewer) {
     pen: {
       slug, name: pen.name, tz: pen.tz, pretend: pen.pretend === true || pen.pretend === 't',
       locked: !!pen.invite_code,
+      office: cleanOffice(parse(pen.office)),
       // the invite code is only for people already inside
       invite: (me || admin) && pen.invite_code ? pen.invite_code : null,
     },
@@ -64,7 +65,7 @@ export async function floorOf(db: Sql, a: FloorAccess, v: Viewer) {
 
 export async function addMember(db: Sql, slug: string, body: any, v: Viewer) {
   const name = text(body?.name, 24) || (v.user ? text(v.user.name || v.user.login, 24) : '');
-  if (!name) throw new Error('Pick a name so people know whose desk it is.');
+  if (!name) throw new Error('Type your name so people know who you are.');
   const key = randomKey();
   const look = JSON.stringify(cleanLook(body?.look));
   if (v.user) {
@@ -82,10 +83,10 @@ export async function addMember(db: Sql, slug: string, body: any, v: Viewer) {
 export async function joinFloor(db: Sql, a: FloorAccess, body: any, v: Viewer) {
   const slug = a.pen.slug;
   if (a.pen.invite_code && !a.admin && String(body?.code || '').trim().toLowerCase() !== a.pen.invite_code) {
-    return oops('This floor is private. You need the invite link from someone on it.', 403);
+    return oops('This team is private. You need the invite link from someone on it.', 403);
   }
   const [{ people }] = await db`SELECT count(*)::int AS people FROM members WHERE pen = ${slug} AND removed_at IS NULL AND bot IS NULL`;
-  if (num(people) >= MAX_PEOPLE) return oops(`This floor is full (${MAX_PEOPLE} desks).`, 409);
+  if (num(people) >= MAX_PEOPLE) return oops(`This team is full (${MAX_PEOPLE} people).`, 409);
   try { return json(await addMember(db, slug, body, v), 201); } catch (e) { return oops((e as Error).message); }
 }
 

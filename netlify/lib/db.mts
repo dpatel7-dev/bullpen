@@ -64,6 +64,23 @@ export function cleanLook(v: any) {
   };
 }
 
+// how a floor's pixel office looks; anything unknown falls back to the standard office
+export const OFFICE = {
+  wall: ['cream', 'white', 'sage', 'sky', 'blush', 'slate'],
+  floor: ['wood', 'dark', 'tile', 'carpet', 'concrete'],
+  rug: ['blue', 'green', 'red', 'gray', 'none'],
+  view: ['city', 'hills', 'sea', 'forest', 'blinds'],
+  decor: ['clock', 'calendar', 'board', 'plant', 'cat', 'lights'],
+};
+export function cleanOffice(v: any) {
+  const o = v && typeof v === 'object' ? v : {};
+  const pick = (k: keyof typeof OFFICE, d: string) => (OFFICE[k].includes(o[k]) ? o[k] : d);
+  const decor: Record<string, boolean> = {};
+  for (const k of OFFICE.decor) decor[k] = !(o.decor && o.decor[k] === false);
+  const sign = String(o.sign || '').toUpperCase().replace(/[^A-Z0-9 .!:-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
+  return { wall: pick('wall', 'cream'), floor: pick('floor', 'wood'), rug: pick('rug', 'blue'), view: pick('view', 'city'), decor, sign, show: o.show !== false };
+}
+
 export const hashKey = (key: string) => sha256('desk:' + key);
 export const hashAdmin = (key: string) => sha256('admin:' + key);
 export const SLUG = /^[a-z0-9-]{4,60}$/;

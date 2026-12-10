@@ -13,18 +13,18 @@ export async function search(db: Sql, url: URL, v: Viewer) {
   let tz = 'UTC';
   if (pen && SLUG.test(pen)) {
     const a = await floorAccess(db, pen, v);
-    if (!a) return oops('There’s no floor here.', 404);
-    if (!a.canView) return oops('This floor is private.', 403);
+    if (!a) return oops('There’s no team here.', 404);
+    if (!a.canView) return oops('This team is private.', 403);
     floors = [{ slug: pen, name: a.pen.name }];
     tz = a.pen.tz;
   } else if (org && SLUG.test(org)) {
     const a = await orgAccess(db, org, v);
     if (!a) return oops('There’s no company here.', 404);
-    if (!a.member) return oops('Only people at a desk in this company can search it.', 403);
+    if (!a.member) return oops('Only people in this company can search it.', 403);
     const rows = await db`SELECT slug, name, invite_code IS NOT NULL AS locked FROM pens WHERE org = ${org} ORDER BY position, created_at`;
     floors = rows.filter((r: any) => a.admin || !(r.locked === true || r.locked === 't') || a.minePens.has(r.slug)).map((r: any) => ({ slug: r.slug, name: r.name }));
     tz = a.org.tz;
-  } else return oops('Search a floor (pen=) or a company (org=).');
+  } else return oops('Search a team (pen=) or a company (org=).');
 
   const slugs = floors.map((f) => f.slug);
   const q = text(p.get('q'), 80);

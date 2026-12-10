@@ -23,27 +23,28 @@ export const SAMPLE_NOTES = [
   { who: 's1', kind: 'shipped', body: 'Removed 3 old feature flags nobody remembered adding.', ago: 10 },
 ];
 
-// the paper that pretend team got this morning (written by hand, so the front page never waits on anything)
+// the summary that pretend team got this morning (written by hand, so it never waits on anything)
 export const SAMPLE_PAPER = {
   number: 41,
   headline: 'Payments stop giving up after one try',
-  deck: 'Maya ships webhook retries; Sam’s build is still slow, and Maya might be the one to ask',
+  deck: 'Maya finished webhook retries. Sam’s build is still slow, and Maya might be the one to ask.',
   lead: [
     'Failed payment events used to get one chance. As of yesterday afternoon they get five, spaced further apart each time, which Maya says should cover the short outages that cost us renewals last month.',
-    'Elsewhere on the floor, Leo put the new pricing page on a preview link and asked for opinions before it goes live, and Priya fixed the Safari date picker that kept moving bookings back a day.',
+    'Leo put the new pricing page on a preview link and asked for opinions before it goes live, and Priya fixed the Safari date picker that kept moving bookings back a day.',
   ],
-  weather: { label: 'Mostly shipped', line: '5 things shipped, 1 desk stuck, 1 out until 2.' },
+  weather: { label: 'Mostly done', line: '5 things finished, 1 person stuck, 1 out until 2.' },
   stuck: [{ who: 'Sam', what: 'Build time tripled after the image upgrade. The cache seems cold on every run.', hint: 'Maya set up the build cache in March.' }],
   classifieds: [
-    { ad: 'WANTED: one careful reader for a welcome email going to 4,000 people. Short. No typos allowed. Reply to Theo.', who: 'Theo' },
-    { ad: 'SEEKING: anyone who remembers how the build cache works. Will trade coffee. Ask Sam.', who: 'Sam' },
+    { ad: 'Can someone read the new welcome email before it goes to 4,000 people? It is short.', who: 'Theo' },
+    { ad: 'Does anyone remember how the build cache is set up?', who: 'Sam' },
   ],
   briefs: [
     { title: 'Three flags retired', body: 'Maya deleted three feature flags nobody could explain. Nothing broke. Yet.' },
     { title: 'Staging gets a Friday reset', body: 'Theo reminds everyone that staging wipes at noon on Fridays. Keep your test accounts somewhere else.' },
   ],
   quote: { who: 'Priya', text: 'Fixed the date picker eating a day in Safari (timezones, of course).' },
-  editor: 'Printed by Copy, who sat on the keyboard twice.',
+  caption: 'Three people focused, one stuck, one away.',
+  editor: '',
 };
 
 // The rest of the pretend company. "Product" above is the floor you sit on; these two are next door.
@@ -67,6 +68,7 @@ export const SAMPLE_STANDUPS = [
 export const SAMPLE_FLOORS = [
   {
     name: 'Platform',
+    office: { wall: 'slate', floor: 'concrete', rug: 'gray', view: 'city', sign: 'PLATFORM' },
     members: [
       { id: 'p1', name: 'Ravi', look: { skin: 3, hair: 0, style: 'short', shirt: 6, item: 'mug' }, status: 'focused', now_text: 'rate limits per API key' },
       { id: 'p2', name: 'Jun', look: { skin: 1, hair: 0, style: 'buzz', shirt: 0, item: 'duck' }, status: 'free', now_text: 'on call this week' },
@@ -96,6 +98,7 @@ export const SAMPLE_FLOORS = [
   {
     name: 'Design',
     locked: true,
+    office: { wall: 'blush', floor: 'tile', rug: 'green', view: 'hills', sign: 'DESIGN STUDIO' },
     members: [
       { id: 'd1', name: 'Noor', look: { skin: 2, hair: 1, style: 'bun', shirt: 5, item: 'plant' }, status: 'focused', now_text: 'new onboarding screens' },
       { id: 'd2', name: 'Kofi', look: { skin: 5, hair: 0, style: 'buzz', shirt: 2, item: 'tree' }, status: 'free', now_text: 'icon set' },

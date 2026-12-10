@@ -111,7 +111,7 @@ async function auth(db: Sql, action: string, req: Request, url: URL, v: Viewer) 
 
 async function floorRoute(db: Sql, slug: string, rest: string[], req: Request, url: URL, v: Viewer, context: Context) {
   const a = await floorAccess(db, slug, v);
-  if (!a) return oops('There’s no floor here.', 404);
+  if (!a) return oops('There’s no team here.', 404);
   const [what, id, act] = rest;
   const body = ['POST', 'PATCH'].includes(req.method) ? await req.json().catch(() => ({})) : null;
 
@@ -119,24 +119,24 @@ async function floorRoute(db: Sql, slug: string, rest: string[], req: Request, u
     if (!a.canView) {
       const [{ n }] = await db`SELECT count(*)::int AS n FROM members WHERE pen = ${slug} AND removed_at IS NULL AND bot IS NULL`;
       // a private floor shows its name (so you know where you're going) and nothing else
-      return json({ error: 'This floor is private.', locked: true, pen: { slug, name: a.pen.name }, org: a.pen.org ? { slug: a.pen.org, name: a.pen.org_name } : null, people: num(n), github: githubOn() }, 403);
+      return json({ error: 'This team is private.', locked: true, pen: { slug, name: a.pen.name }, org: a.pen.org ? { slug: a.pen.org, name: a.pen.org_name } : null, people: num(n), github: githubOn() }, 403);
     }
     if (a.me) await db`UPDATE members SET seen_at = now() WHERE id = ${a.me.id} AND seen_at < now() - interval '2 minutes'`;
     return json(await floorOf(db, a, v));
   }
   if (what === 'members' && req.method === 'POST') return joinFloor(db, a, body, v);
-  if (!a.canView) return oops('This floor is private.', 403);
+  if (!a.canView) return oops('This team is private.', 403);
 
   if (what === 'standups' && req.method === 'GET') return standupsOn(db, slug, a.pen.tz, url.searchParams.get('day'));
   if (what === 'hook' && req.method === 'GET') {
-    if (!a.me && !a.admin) return oops('Only people with a desk here can see the hook link.', 401);
+    if (!a.me && !a.admin) return oops('Only people on this team can see the hook link.', 401);
     let key = a.pen.hook_key;
     if (!key) [{ hook_key: key }] = await db`UPDATE pens SET hook_key = coalesce(hook_key, ${randomKey(16)}) WHERE slug = ${slug} RETURNING hook_key`;
     return json({ url: `${url.origin}/api/hooks/${slug}/${key}`, secret: key });
   }
 
   const me = a.me;
-  if (!me) return oops('That desk isn’t yours. Open your desk link, sign in, or pull up a chair.', 401);
+  if (!me) return oops('You’re not on this team yet. Open your personal link, sign in, or join the team.', 401);
   if (what === 'me' && req.method === 'PATCH') return setLamp(db, me, body);
   if (what === 'me' && req.method === 'DELETE') return leaveFloor(db, me);
   if (what === 'notes' && !id && req.method === 'POST') return postNote(db, slug, me, body, context);
@@ -168,7 +168,7 @@ export default async (req: Request, context: Context) => {
         const body = await req.json().catch(() => ({}));
         return await createCompany(db, { ...body, floor: 'General' }, v, context);
       }
-      if (!SLUG.test(a)) return oops('There’s no floor here.', 404);
+      if (!SLUG.test(a)) return oops('There’s no team here.', 404);
       return await floorRoute(db, a, rest, req, url, v, context);
     }
     return oops('Not here.', 404);

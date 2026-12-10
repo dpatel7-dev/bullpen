@@ -1,6 +1,6 @@
 // Companies: several floors under one name, an admin page, and one admin key.
 import type { Context } from '@netlify/functions';
-import { num, json, oops, text, iso, teamDay, validTz, randomKey, hashAdmin, slugFor, inviteCode, cleanLook, type Sql } from './db.mts';
+import { num, json, oops, text, iso, teamDay, validTz, randomKey, hashAdmin, slugFor, inviteCode, cleanLook, cleanOffice, parse, type Sql } from './db.mts';
 import { orgAccess, type Viewer } from './auth.mts';
 import { addMember } from './floor.mts';
 import { seedCompany } from './seed.mts';
@@ -44,7 +44,7 @@ export async function createCompany(db: Sql, body: any, v: Viewer, context: Cont
 export async function companyOf(db: Sql, org: string, v: Viewer) {
   const a = await orgAccess(db, org, v);
   if (!a) return oops('There’s no company here.', 404);
-  if (!a.member) return json({ error: 'Only people at a desk in this company can see it.', locked: true, name: a.org.name }, 403);
+  if (!a.member) return json({ error: 'Only people in this company can see it.', locked: true, name: a.org.name }, 403);
   const tz = a.org.tz;
   const today = teamDay(tz);
   const rows = await db`
@@ -102,6 +102,12 @@ export async function adminRoute(db: Sql, org: string, rest: string[], req: Requ
   const [what, id] = rest;
 
   if (!what && req.method === 'PATCH') {
+    // { office } dresses every floor the same way
+    if (body?.office) {
+      const office = cleanOffice(body.office);
+      await db`UPDATE pens SET office = ${JSON.stringify(office)}::jsonb WHERE org = ${org}`;
+      return json({ ok: true, office });
+    }
     const name = text(body?.name, 40);
     if (!name) return oops('A company needs a name.');
     await db`UPDATE orgs SET name = ${name} WHERE slug = ${org}`;
@@ -110,17 +116,22 @@ export async function adminRoute(db: Sql, org: string, rest: string[], req: Requ
 
   if (what === 'floors' && !id && req.method === 'POST') {
     const name = text(body?.name, 40);
-    if (!name) return oops('Give the floor a name.');
+    if (!name) return oops('Give the team a name.');
     const [{ n }] = await db`SELECT count(*)::int AS n FROM pens WHERE org = ${org}`;
-    if (num(n) >= MAX_FLOORS) return oops(`A company can have up to ${MAX_FLOORS} floors.`, 409);
+    if (num(n) >= MAX_FLOORS) return oops(`A company can have up to ${MAX_FLOORS} teams.`, 409);
     const slug = await newFloor(db, org, name, a!.org.tz, body?.locked === true, num(n));
     const [p] = await db`SELECT slug, name, invite_code FROM pens WHERE slug = ${slug}`;
     return json({ floor: { slug: p.slug, name: p.name, locked: !!p.invite_code, invite: p.invite_code } }, 201);
   }
 
   if (what === 'floors' && id && req.method === 'PATCH') {
-    const [p] = await db`SELECT slug, invite_code FROM pens WHERE slug = ${id} AND org = ${org}`;
-    if (!p) return oops('That floor isn’t in this company.', 404);
+    const [p] = await db`SELECT slug, invite_code, office FROM pens WHERE slug = ${id} AND org = ${org}`;
+    if (!p) return oops('That team isn’t in this company.', 404);
+    if (body?.office) {
+      const office = cleanOffice(body.office);
+      await db`UPDATE pens SET office = ${JSON.stringify(office)}::jsonb WHERE slug = ${id}`;
+      return json({ office });
+    }
     const name = typeof body?.name === 'string' ? text(body.name, 40) : null;
     let code: string | null = p.invite_code;
     if (body?.locked === true && !code) code = inviteCode();
@@ -132,9 +143,9 @@ export async function adminRoute(db: Sql, org: string, rest: string[], req: Requ
 
   if (what === 'floors' && id && req.method === 'DELETE') {
     const [{ n }] = await db`SELECT count(*)::int AS n FROM pens WHERE org = ${org}`;
-    if (num(n) <= 1) return oops('A company needs at least one floor.', 409);
+    if (num(n) <= 1) return oops('A company needs at least one team.', 409);
     const [gone] = await db`DELETE FROM pens WHERE slug = ${id} AND org = ${org} RETURNING slug`;
-    return gone ? json({ ok: true }) : oops('That floor isn’t in this company.', 404);
+    return gone ? json({ ok: true }) : oops('That team isn’t in this company.', 404);
   }
 
   if (what === 'people' && !id && req.method === 'GET') {
@@ -159,7 +170,7 @@ export async function adminRoute(db: Sql, org: string, rest: string[], req: Requ
   if (what === 'people' && id && req.method === 'DELETE') {
     const [m] = await db`UPDATE members m SET removed_at = now(), key_hash = NULL, status = 'away' FROM pens p
                          WHERE m.id = ${num(id)} AND p.slug = m.pen AND p.org = ${org} AND m.removed_at IS NULL RETURNING m.id`;
-    return m ? json({ ok: true }) : oops('Nobody at that desk.', 404);
+    return m ? json({ ok: true }) : oops('That person isn’t here any more.', 404);
   }
 
   if (what === 'admins' && !id && req.method === 'POST') {

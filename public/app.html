@@ -5,40 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>bullpen</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f1f0ec">
+<meta name="theme-color" content="#f4f5f7">
 <link rel="icon" href="/img/copy.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script>
-  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {} var h = new Date().getHours();
-    document.documentElement.setAttribute('data-look', p || (h >= 18 || h < 7 ? 'dark' : 'light')); })();
+  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {}
+    document.documentElement.setAttribute('data-look', p || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); })();
 </script>
 </head>
-<body class="in-app">
-<div class="app" id="app">
-  <aside class="side" id="side" aria-label="Your company and floors">
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Menu">
     <a class="brand" href="/"><img src="/img/copy.png" alt="" width="26" height="26">bullpen</a>
     <nav id="sidenav"></nav>
     <div class="side-foot" id="sidefoot"></div>
   </aside>
   <div class="scrim" id="scrim" hidden></div>
 
-  <main class="main" id="main">
+  <main class="main">
     <header class="mbar">
-      <button class="menu" type="button" id="menu" aria-label="Open the menu" aria-controls="side" aria-expanded="false"><span></span></button>
+      <button class="menu" type="button" id="menu" aria-label="Open the menu" aria-controls="side" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <a class="brand" href="/"><img src="/img/copy.png" alt="" width="24" height="24">bullpen</a>
     </header>
     <header class="head" id="head" hidden>
-      <div class="titles">
-        <a class="crumb" id="crumb" hidden></a>
-        <h1 id="title"></h1>
-      </div>
+      <div><p class="where" id="where"></p><h1 id="title"></h1></div>
       <div class="head-acts" id="headacts"></div>
-      <nav class="tabs" id="tabs" aria-label="Views"></nav>
     </header>
-    <div id="view"><p class="printing" id="loading"><b>Opening the office<span class="dots"></span></b></p></div>
+    <div id="view"><p class="loading">Opening…</p></div>
   </main>
+  <nav class="tabbar" id="tabbar" aria-label="Pages"></nav>
 </div>
 <div id="modal"></div>
 <script type="module" src="/js/app.js"></script>

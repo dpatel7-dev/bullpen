@@ -56,14 +56,16 @@ export async function copy(text, done) {
   catch { prompt('Copy this:', text); }
 }
 
+// the kinds of update, in plain words
 export const KINDS = {
-  shipped: { label: 'Shipped', hint: 'What went out? One line is plenty.' },
-  stuck: { label: 'Stuck', hint: 'What are you stuck on? Be specific and someone will spot it.' },
-  ask: { label: 'Ask', hint: 'What do you need, and from whom?' },
-  plan: { label: 'Plan', hint: 'What are you doing today?' },
-  fyi: { label: 'FYI', hint: 'Something everyone should know.' },
+  shipped: { label: 'Done', verb: 'finished', hint: 'What did you finish? One line is plenty.' },
+  stuck: { label: 'Stuck', verb: 'is stuck on', hint: 'What are you stuck on? Say what you tried, and someone will spot it.' },
+  ask: { label: 'Question', verb: 'asked', hint: 'What do you need to know, and from whom?' },
+  plan: { label: 'Plan', verb: 'plans to', hint: 'What are you doing today?' },
+  fyi: { label: 'Note', verb: 'says', hint: 'Something everyone should know.' },
 };
 export const STATUS = { focused: 'Focused', free: 'Free', stuck: 'Stuck', away: 'Away' };
+export const STATUS_HINT = { focused: 'Heads down, please don’t interrupt', free: 'Happy to chat or help', stuck: 'I need a hand', away: 'Not at my desk' };
 export const dayOf = (iso, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 export const timeOf = (iso, tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 export const niceDay = (d) => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
@@ -130,15 +132,17 @@ export function chairMaker(host, { title, sub, button, extra = '', name = '', lo
     ['Skin', 'skin', SKIN.map((_, i) => i), (v) => ['1', '2', '3', '4', '5', '6'][v]], ['Shirt', 'shirt', SHIRT.map((_, i) => i), (v) => ['mint', 'sky', 'coral', 'yellow', 'violet', 'navy', 'white', 'green', 'orange'][v]],
     ['On desk', 'item', ITEMS, (v) => ITEM_NAMES[v].replace(/^an? /, '')],
   ];
-  host.innerHTML = `<div class="join" role="dialog" aria-modal="true" aria-labelledby="join-t"><form class="glass">
+  host.innerHTML = `<div class="join" role="dialog" aria-modal="true" aria-labelledby="join-t"><form class="sheet">
     <h2 id="join-t">${esc(title)}</h2><p class="sub">${esc(sub)}</p>
     ${extra}
     <label class="field">Your name<input name="name" maxlength="24" required autocomplete="given-name" value="${esc(name)}" placeholder="What people call you"></label>
-    <div class="maker"><canvas width="22" height="22" aria-label="How you'll look at your desk"></canvas><div class="opts">
-      ${opts.map(([label, k], i) => `<div class="opt"><span style="text-align:left;color:var(--muted);font-weight:400">${label}</span><button type="button" data-k="${i}" data-d="-1" aria-label="Previous ${label.toLowerCase()}">‹</button><span data-v="${i}"></span><button type="button" data-k="${i}" data-d="1" aria-label="Next ${label.toLowerCase()}">›</button></div>`).join('')}
-    </div></div>
-    <p class="err" style="color:var(--stuck);margin:0 0 10px" hidden></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit"><span class="gem"></span>${esc(button)}</button><button class="btn ghost" type="button" data-close>Not now</button></div>
+    <div class="me-row"><canvas width="22" height="22" aria-label="How you'll look in the office"></canvas>
+      <div><b>This is you in the office.</b><small>Just for fun. You can change it later.</small><button type="button" class="linkish" data-shuffle>Try another look</button></div></div>
+    <details class="lookopts"><summary>Choose your look yourself</summary><div class="opts">
+      ${opts.map(([label, k], i) => `<div class="opt"><span>${label}</span><button type="button" data-k="${i}" data-d="-1" aria-label="Previous ${label.toLowerCase()}">‹</button><span data-v="${i}"></span><button type="button" data-k="${i}" data-d="1" aria-label="Next ${label.toLowerCase()}">›</button></div>`).join('')}
+    </div></details>
+    <p class="err" hidden></p>
+    <div class="actions"><button class="btn" type="submit">${esc(button)}</button><button class="btn ghost" type="button" data-close>Not now</button></div>
   </form></div>`;
   const cv = host.querySelector('canvas'); const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const draw = () => {
@@ -153,6 +157,7 @@ export function chairMaker(host, { title, sub, button, extra = '', name = '', lo
     state[k] = list[(i + +b.dataset.d + list.length) % list.length];
     draw();
   }));
+  host.querySelector('[data-shuffle]').addEventListener('click', () => { Object.assign(state, randomLook()); draw(); });
   draw();
   const close = () => { host.innerHTML = ''; };
   host.querySelector('[data-close]').addEventListener('click', close);
@@ -170,5 +175,5 @@ export function chairMaker(host, { title, sub, button, extra = '', name = '', lo
   return { close };
 }
 
-// a small padlock, for private floors
+// a small padlock, for private teams
 export const LOCK = '<svg class="lockicon" viewBox="0 0 10 12" aria-hidden="true"><path fill="currentColor" d="M2 5V3.5a3 3 0 0 1 6 0V5h.5A1.5 1.5 0 0 1 10 6.5v4A1.5 1.5 0 0 1 8.5 12h-7A1.5 1.5 0 0 1 0 10.5v-4A1.5 1.5 0 0 1 1.5 5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';

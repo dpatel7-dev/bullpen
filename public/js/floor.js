@@ -32,6 +32,19 @@ function skyFor(h) {
   return { stops: ['#2f2a63', '#e8705a', '#ffc35a'], city: '#3c2f58', lit: 0.35, ambient: 0.6, stars: false, sun: { y: 0.86, c: '#ffb070' }, moon: false, kind: 'dusk' };
 }
 
+// how an office can be dressed (company admins pick these for each floor)
+export const WALLS = {
+  cream: ['#e8e1d3', '#ddd5c5', '#cfc6b4', '#d7cfbf', '#b9ae98', '#c9bfa9'],
+  white: ['#f2f1ec', '#e7e6e0', '#d9d8d1', '#e2e1da', '#c4c3bb', '#d3d2ca'],
+  sage: ['#cfd9c4', '#c3cfb7', '#b3c1a5', '#c0ccb2', '#9aab8a', '#b0bea2'],
+  sky: ['#cddcea', '#c0d1e1', '#aec2d6', '#bccddd', '#94aac2', '#a9bdd1'],
+  blush: ['#ecd5cf', '#e2c7c0', '#d3b3aa', '#dcc0b8', '#bf9c92', '#d0aea5'],
+  slate: ['#454c5e', '#3e4455', '#5a6175', '#646b80', '#2f3442', '#565d70'],
+};
+export const RUGS = { blue: ['#3f5a8a', '#4d6aa0', '#e8c35a'], green: ['#2f6a52', '#3a7d61', '#e8c35a'], red: ['#8a3f45', '#a04d54', '#e8c35a'], gray: ['#4f5463', '#5d6273', '#c9ccd6'], none: null };
+export const OFFICE_DEFAULT = { wall: 'cream', floor: 'wood', rug: 'blue', view: 'city', decor: { clock: true, calendar: true, board: true, plant: true, cat: true, lights: true }, sign: '', show: true };
+const officeOf = (o) => ({ ...OFFICE_DEFAULT, ...(o || {}), decor: { ...OFFICE_DEFAULT.decor, ...((o && o.decor) || {}) } });
+
 const glowCache = new Map();
 function glowSprite(c) {
   if (glowCache.has(c)) return glowCache.get(c);
@@ -187,14 +200,22 @@ export class Floor {
     const clock = this.opts.clock ? this.opts.clock() : teamClock(this.data.tz);
     const sky = skyFor(clock.h);
     const glows = [];
+    const of = officeOf(this.data.office);
+    const WC = WALLS[of.wall] || WALLS.cream;
+    sc.signBox = null;
+    if (of.sign) {
+      const tw = of.sign.length * 4 - 1, cx = Math.round(sc.win.x + sc.win.w / 2);
+      sc.signBox = { x: cx - Math.ceil(tw / 2) - 3, w: tw + 6 };
+    }
 
     // ceiling and wall
     g.fillStyle = '#2a2d3d'; g.fillRect(0, 0, W, sc.ceil);
     g.fillStyle = '#3a3e52'; g.fillRect(0, sc.ceil - 1, W, 1);
-    g.fillStyle = '#e8e1d3'; g.fillRect(0, sc.ceil, W, sc.base - sc.ceil);
-    for (let y = sc.ceil; y < sc.base; y += 1) for (let x = (y * 7) % 5; x < W; x += 9) if (bayer(x, y) < 0.08) { g.fillStyle = '#ddd5c5'; g.fillRect(x, y, 1, 1); }
+    g.fillStyle = WC[0]; g.fillRect(0, sc.ceil, W, sc.base - sc.ceil);
+    for (let y = sc.ceil; y < sc.base; y += 1) for (let x = (y * 7) % 5; x < W; x += 9) if (bayer(x, y) < 0.08) { g.fillStyle = WC[1]; g.fillRect(x, y, 1, 1); }
     // pendant lamps
-    for (let x = 30; x < W; x += 70) {
+    if (of.decor.lights) for (let x = 30; x < W; x += 70) {
+      if (sc.signBox && x > sc.signBox.x - 4 && x < sc.signBox.x + sc.signBox.w + 4) continue;
       g.fillStyle = '#1d2030'; g.fillRect(x, sc.ceil, 1, 4);
       g.fillStyle = '#3a3e52'; g.fillRect(x - 3, sc.ceil + 4, 7, 2);
       g.fillStyle = sky.ambient < 0.9 ? '#fff1c9' : '#d8d2c4'; g.fillRect(x - 2, sc.ceil + 6, 5, 1);
@@ -203,9 +224,9 @@ export class Floor {
 
     // the windows: sky, sun or moon, clouds, the city
     const wv = sc.win;
-    g.fillStyle = '#cfc6b4'; g.fillRect(wv.x - 2, wv.y - 2, wv.w + 4, wv.h + 4);
+    g.fillStyle = WC[2]; g.fillRect(wv.x - 2, wv.y - 2, wv.w + 4, wv.h + 4);
     const stops = sky.stops.map(hex);
-    for (const p of sc.panes) {
+    if (of.view !== 'blinds') for (const p of sc.panes) {
       for (let y = 0; y < p.h; y++) {
         const u = (y / p.h) * (stops.length - 1), i0 = Math.min(stops.length - 2, Math.floor(u)), f = u - i0;
         for (let x = 0; x < p.w; x++) {
@@ -217,6 +238,8 @@ export class Floor {
     }
     g.save();
     g.beginPath(); for (const p of sc.panes) g.rect(p.x, p.y, p.w, p.h); g.clip();
+    if (of.view === 'blinds') this._blinds(g, sc, sky);
+    else {
     if (sky.stars) for (const st of sc.stars) if (Math.sin(t * 1.3 + st.ph) > -0.4) { g.fillStyle = '#dfe6ff'; g.fillRect(wv.x + st.x, wv.y + st.y, 1, 1); }
     if (sky.moon) { const mx = wv.x + wv.w - 30, my = wv.y + 12; g.fillStyle = '#f6f1d9'; g.fillRect(mx, my, 6, 6); g.fillRect(mx - 1, my + 1, 8, 4); g.fillStyle = sky.stops[0]; g.fillRect(mx + 2, my, 5, 4); glows.push([mx + 3, my + 3, '#c9d6ff', 30, 0.4]); }
     if (sky.sun) { const sx = wv.x + Math.round(wv.w * 0.72), sy = wv.y + Math.round(wv.h * sky.sun.y); g.fillStyle = sky.sun.c; g.fillRect(sx - 3, sy - 4, 7, 9); g.fillRect(sx - 4, sy - 3, 9, 7); glows.push([sx, sy, sky.sun.c, 46, sky.kind === 'day' ? 0.35 : 0.6]); }
@@ -225,7 +248,7 @@ export class Floor {
       g.fillStyle = sky.kind === 'day' ? '#ffffff' : '#ffd8cc';
       g.fillRect(Math.round(cx), Math.round(cy), Math.round(c.w), 3); g.fillRect(Math.round(cx + 3), Math.round(cy - 2), Math.round(c.w * 0.5), 2);
     }
-    for (const b of sc.city) {
+    if (of.view === 'city') for (const b of sc.city) {
       const bx = wv.x + b.x, by = wv.y + wv.h - b.h;
       g.fillStyle = sky.city; g.fillRect(bx, by, b.w, b.h);
       if (sky.lit > 0) {
@@ -233,32 +256,41 @@ export class Floor {
         for (let yy = by + 2; yy < wv.y + wv.h - 1; yy += 3) for (let xx = bx + 1; xx < bx + b.w - 1; xx += 2) if (r2() < sky.lit) { g.fillStyle = r2() < 0.2 ? '#9fe3ff' : '#ffd36b'; g.fillRect(xx, yy, 1, 1); }
       }
     }
+    else this._outside(g, sc, sky, t, of.view);
+    }
     g.restore();
     // window frames
-    g.fillStyle = '#d7cfbf';
+    g.fillStyle = WC[3];
     for (const p of sc.panes) { g.fillRect(p.x - 2, p.y - 2, p.w + 4, 2); g.fillRect(p.x - 2, p.y + p.h, p.w + 4, 2); g.fillRect(p.x - 2, p.y, 2, p.h); g.fillRect(p.x + p.w, p.y, 2, p.h); g.fillRect(p.x, p.y + Math.round(p.h * 0.55), p.w, 1); }
-    g.fillStyle = '#b9ae98'; g.fillRect(wv.x - 2, wv.y + wv.h + 2, wv.w + 4, 2);
+    g.fillStyle = WC[4]; g.fillRect(wv.x - 2, wv.y + wv.h + 2, wv.w + 4, 2);
+
+    // a sign over the windows
+    if (sc.signBox) {
+      const b = sc.signBox;
+      g.fillStyle = '#1d2030'; g.fillRect(b.x, sc.ceil + 1, b.w, 7);
+      g.fillStyle = '#3a3e52'; g.fillRect(b.x, sc.ceil + 1, b.w, 1);
+      text3x5(g, of.sign, b.x + 3, sc.ceil + 2, '#ffd23f');
+      glows.push([b.x + b.w / 2, sc.ceil + 4, '#ffd23f', 24, 0.12]);
+    }
 
     // the wall: clock, whiteboard, calendar
-    this._wall(g, sc, clock, t, sky);
+    this._wall(g, sc, clock, t, sky, of.decor);
 
-    // floor: long boards, and a rug under the desks
-    g.fillStyle = '#a77a50'; g.fillRect(0, sc.base, W, H - sc.base);
-    for (let y = sc.base + 3; y < H; y += 4) { g.fillStyle = '#97693f'; g.fillRect(0, y, W, 1); }
-    const R2 = rng('boards' + W);
-    for (let y = sc.base; y < H; y += 4) for (let x = Math.floor(R2() * 60); x < W; x += 50 + Math.floor(R2() * 40)) { g.fillStyle = '#8b5f39'; g.fillRect(x, y, 1, 3); }
-    g.fillStyle = '#c9bfa9'; g.fillRect(0, sc.base - 3, W, 3);
+    // the floor, and a rug under the desks
+    this._floor(g, sc, of.floor);
+    g.fillStyle = WC[5]; g.fillRect(0, sc.base - 3, W, 3);
     g.fillStyle = '#7d6a52'; g.fillRect(0, sc.base, W, 1);
-    if (sc.desks.length) {
+    const rug = RUGS[of.rug];
+    if (sc.desks.length && rug) {
       const rx0 = Math.min(...sc.desks.map((d) => d.x)) - 8, rx1 = Math.max(...sc.desks.map((d) => d.x)) + 52;
       const ry0 = Math.min(...sc.desks.map((d) => d.top)) + 10, ry1 = H - 2;
-      g.fillStyle = '#3f5a8a'; g.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
-      g.fillStyle = '#4d6aa0'; g.fillRect(rx0 + 2, ry0 + 2, rx1 - rx0 - 4, ry1 - ry0 - 4);
-      g.fillStyle = '#3f5a8a'; for (let x = rx0 + 6; x < rx1 - 6; x += 6) for (let y = ry0 + 5; y < ry1 - 3; y += 6) if ((x + y) % 12 === 0) g.fillRect(x, y, 1, 1);
-      g.fillStyle = '#e8c35a'; g.fillRect(rx0 + 4, ry0 + 4, rx1 - rx0 - 8, 1); g.fillRect(rx0 + 4, ry1 - 5, rx1 - rx0 - 8, 1);
+      g.fillStyle = rug[0]; g.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+      g.fillStyle = rug[1]; g.fillRect(rx0 + 2, ry0 + 2, rx1 - rx0 - 4, ry1 - ry0 - 4);
+      g.fillStyle = rug[0]; for (let x = rx0 + 6; x < rx1 - 6; x += 6) for (let y = ry0 + 5; y < ry1 - 3; y += 6) if ((x + y) % 12 === 0) g.fillRect(x, y, 1, 1);
+      g.fillStyle = rug[2]; g.fillRect(rx0 + 4, ry0 + 4, rx1 - rx0 - 8, 1); g.fillRect(rx0 + 4, ry1 - 5, rx1 - rx0 - 8, 1);
     }
     // a big plant in the corner
-    if (W > 240) { const px = W - 16, py = sc.base + 8; g.fillStyle = '#d98b5a'; g.fillRect(px, py, 9, 8); g.fillStyle = '#b8703f'; g.fillRect(px, py, 9, 1); g.fillStyle = '#2f9e6a'; for (let k = 0; k < 7; k++) g.fillRect(px - 2 + k * 2, py - 6 - ((k * 5) % 7), 2, 7 + ((k * 5) % 7) - 1); g.fillStyle = '#5ec98a'; g.fillRect(px + 3, py - 12, 2, 3); }
+    if (W > 240 && of.decor.plant) { const px = W - 16, py = sc.base + 8; g.fillStyle = '#d98b5a'; g.fillRect(px, py, 9, 8); g.fillStyle = '#b8703f'; g.fillRect(px, py, 9, 1); g.fillStyle = '#2f9e6a'; for (let k = 0; k < 7; k++) g.fillRect(px - 2 + k * 2, py - 6 - ((k * 5) % 7), 2, 7 + ((k * 5) % 7) - 1); g.fillStyle = '#5ec98a'; g.fillRect(px + 3, py - 12, 2, 3); }
 
     // desks
     const paperWaiting = this.data.paperWaiting;
@@ -282,7 +314,7 @@ export class Floor {
     }
 
     // Copy the cat walks the floor
-    this._cat(g, sc, t, paperWaiting);
+    if (of.decor.cat) this._cat(g, sc, t, paperWaiting);
 
     // confetti from shipped desks
     const now = performance.now() / 1000;
@@ -319,10 +351,11 @@ export class Floor {
     sc.ox = ox; sc.oy = oy; sc.helpLines = helpLines;
   }
 
-  _wall(g, sc, clock, t, sky) {
+  _wall(g, sc, clock, t, sky, decor = OFFICE_DEFAULT.decor) {
     const x = sc.wall.x, w = sc.wall.w;
     // clock, with the team's real time
     const cx = w >= 40 ? x + 10 : x + Math.round(w / 2), cy = sc.winTop + 9;
+    if (decor.clock) {
     for (let yy = -7; yy <= 7; yy++) for (let xx = -7; xx <= 7; xx++) {
       const d = xx * xx + yy * yy;
       if (d <= 49) { g.fillStyle = d > 36 ? '#3a3f55' : '#fffaf0'; g.fillRect(cx + xx, cy + yy, 1, 1); }
@@ -332,13 +365,15 @@ export class Floor {
     line(((clock.h % 12) + clock.m / 60) / 12 * Math.PI * 2, 3, '#1d2030');
     line((clock.m / 60) * Math.PI * 2, 5, '#1d2030');
     g.fillStyle = '#ff5d6c'; g.fillRect(cx, cy, 1, 1);
+    }
     if (w < 40) return;
     // whiteboard: what shipped today, in tally marks
     const bx = x + 2, by = cy + 13, bw = w - 4, bh = 30;
+    if (decor.board) {
     g.fillStyle = '#9aa0ad'; g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
     g.fillStyle = '#f7f7f2'; g.fillRect(bx, by, bw, bh);
     const ring = this.bell && performance.now() / 1000 - this.bell < 1.2;
-    text3x5(g, 'SHIPPED', bx + 3, by + 3, '#3a3f55');
+    text3x5(g, bw >= 52 ? 'DONE TODAY' : 'DONE', bx + 3, by + 3, '#3a3f55');
     g.fillStyle = ring && Math.floor(t * 12) % 2 ? '#ffd23f' : '#c9a43a';
     g.fillRect(bx + bw - 6, by + 3, 3, 3); g.fillRect(bx + bw - 7, by + 5, 5, 1);
     const n = this.data.shippedToday || 0;
@@ -354,12 +389,96 @@ export class Floor {
     if (n === 0) text3x5(g, 'NONE YET', bx + 3, ty + 2, '#c0c4cc');
     g.fillStyle = '#c9c0ae'; g.fillRect(bx + 2, by + bh, bw - 4, 2);
     g.fillStyle = '#ff5d6c'; g.fillRect(bx + 6, by + bh - 1, 4, 1); g.fillStyle = '#3a6cd6'; g.fillRect(bx + 12, by + bh - 1, 4, 1);
+    }
     // the calendar, next to the clock
+    if (!decor.calendar) return;
     const kx = x + w - 19, ky = sc.winTop + 1;
     g.fillStyle = '#ffffff'; g.fillRect(kx, ky, 18, 16);
     g.fillStyle = '#ff5d6c'; g.fillRect(kx, ky, 18, 6);
     text3x5(g, clock.month.slice(0, 3), kx + 3, ky + 1, '#ffffff');
     text3x5(g, String(clock.day), kx + (clock.day > 9 ? 5 : 7), ky + 9, '#1d2030');
+  }
+
+  // what's outside, when it isn't the city
+  _outside(g, sc, sky, t, view) {
+    const wv = sc.win, k = sky.kind;
+    const pal = {
+      hills: { day: ['#8fc29a', '#5a9e68', '#3f8150'], dawn: ['#8c7d9e', '#5e6a7a', '#465563'], dusk: ['#6f5f86', '#4b4f6b', '#383d56'], night: ['#1e2b40', '#16202f', '#101826'] },
+      forest: { day: ['#4f8d6a', '#2f6a4a'], dawn: ['#5a5878', '#3a4256'], dusk: ['#45406a', '#2b2f4a'], night: ['#132036', '#0b1424'] },
+      sea: { day: ['#3f86c6', '#8cc6f5', '#2c6aa3'], dawn: ['#6b6a9a', '#ffb27a', '#565783'], dusk: ['#5b4f86', '#ff9f6a', '#463d6e'], night: ['#0f1a3a', '#3b4a7a', '#0a1230'] },
+    }[view][k];
+    if (view === 'hills') {
+      for (let layer = 0; layer < 3; layer++) {
+        g.fillStyle = pal[layer];
+        for (let x = 0; x < wv.w; x++) {
+          const h = Math.round(wv.h * (0.22 + layer * -0.05 + 0.1 * (layer + 1) / 3) + Math.sin(x / (26 - layer * 6) + layer * 2.1) * (5 - layer) + Math.sin(x / 9 + layer) * 1.5);
+          const top = wv.y + wv.h - Math.max(2, h + (2 - layer) * 6);
+          g.fillRect(wv.x + x, top, 1, wv.y + wv.h - top);
+        }
+      }
+      // a few trees on the near hill
+      g.fillStyle = k === 'day' ? '#2f6a40' : pal[2];
+      for (let x = 7; x < wv.w; x += 23) { const base = wv.y + wv.h - 5 - Math.round(Math.sin(x / 14) * 2); g.fillRect(wv.x + x, base - 4, 3, 4); g.fillRect(wv.x + x + 1, base - 6, 1, 2); }
+    } else if (view === 'forest') {
+      for (let layer = 0; layer < 2; layer++) {
+        g.fillStyle = pal[layer];
+        for (let x = -4 + layer * 3; x < wv.w + 4; x += 7) {
+          const h = 10 + ((x * 13 + layer * 7) % 12) + layer * -3 + Math.round(wv.h * 0.15);
+          const baseY = wv.y + wv.h - layer * 0;
+          for (let r = 0; r < h; r++) { const half = Math.floor((r / h) * 4) + 1; g.fillRect(wv.x + x - half + 2, baseY - h + r, half * 2, 1); }
+        }
+      }
+    } else if (view === 'sea') {
+      const hz = wv.y + Math.round(wv.h * 0.58);
+      g.fillStyle = pal[0]; g.fillRect(wv.x, hz, wv.w, wv.y + wv.h - hz);
+      g.fillStyle = pal[2]; g.fillRect(wv.x, hz, wv.w, 1);
+      for (let y = hz + 3; y < wv.y + wv.h; y += 3) {
+        const off = Math.floor(t * (2 + (y % 5))) % 14;
+        g.fillStyle = pal[1];
+        for (let x = -off; x < wv.w; x += 14) g.fillRect(wv.x + x + ((y * 5) % 7), y, 3 + ((y >> 1) % 3), 1);
+      }
+      // a little boat
+      const bx = wv.x + ((Math.floor(t * 2) % (wv.w + 30)) - 15), by = hz - 3;
+      g.fillStyle = k === 'night' ? '#3b4a7a' : '#f4efe4'; g.fillRect(bx, by - 4, 1, 4); g.fillRect(bx + 1, by - 3, 3, 3);
+      g.fillStyle = k === 'night' ? '#1a2244' : '#7c5236'; g.fillRect(bx - 2, by, 8, 2);
+    }
+  }
+
+  _blinds(g, sc, sky) {
+    const light = sky.ambient >= 0.9;
+    for (const p of sc.panes) {
+      for (let y = 0; y < p.h; y++) {
+        g.fillStyle = y % 3 === 2 ? (light ? '#cbc3b2' : '#3a3d52') : (light ? '#eee8db' : '#555a72');
+        g.fillRect(p.x, p.y + y, p.w, 1);
+      }
+      g.fillStyle = light ? '#b5ab96' : '#2a2d3d'; g.fillRect(p.x + Math.round(p.w * 0.8), p.y, 1, Math.round(p.h * 0.7));
+    }
+  }
+
+  _floor(g, sc, kind) {
+    const { W, H } = sc, y0 = sc.base;
+    if (kind === 'tile') {
+      for (let y = y0; y < H; y += 5) for (let x = (Math.floor((y - y0) / 5) % 2) * 5; x < W; x += 10) { g.fillStyle = '#d9d6cf'; g.fillRect(x, y, 5, 5); g.fillStyle = '#c8c4ba'; g.fillRect(x + 5, y, 5, 5); }
+      g.fillStyle = '#b8b3a8'; for (let y = y0; y < H; y += 5) g.fillRect(0, y, W, 1);
+      return;
+    }
+    if (kind === 'carpet') {
+      g.fillStyle = '#5d6273'; g.fillRect(0, y0, W, H - y0);
+      for (let y = y0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < 0.12) { g.fillStyle = '#545969'; g.fillRect(x, y, 1, 1); }
+      return;
+    }
+    if (kind === 'concrete') {
+      g.fillStyle = '#a9a8a3'; g.fillRect(0, y0, W, H - y0);
+      const R = rng('concrete' + W);
+      for (let i = 0; i < (W * (H - y0)) / 18; i++) { g.fillStyle = R() < 0.5 ? '#9c9b96' : '#b6b5b0'; g.fillRect(Math.floor(R() * W), y0 + Math.floor(R() * (H - y0)), 1, 1); }
+      g.fillStyle = '#95948f'; for (let x = 60; x < W; x += 80) g.fillRect(x, y0, 1, H - y0);
+      return;
+    }
+    const dark = kind === 'dark';
+    g.fillStyle = dark ? '#6e4a30' : '#a77a50'; g.fillRect(0, y0, W, H - y0);
+    for (let y = y0 + 3; y < H; y += 4) { g.fillStyle = dark ? '#5e3e27' : '#97693f'; g.fillRect(0, y, W, 1); }
+    const R2 = rng('boards' + W);
+    for (let y = y0; y < H; y += 4) for (let x = Math.floor(R2() * 60); x < W; x += 50 + Math.floor(R2() * 40)) { g.fillStyle = dark ? '#4f331f' : '#8b5f39'; g.fillRect(x, y, 1, 3); }
   }
 
   _desk(g, d, t, glows, paperWaiting) {

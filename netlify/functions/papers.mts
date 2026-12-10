@@ -18,7 +18,7 @@ async function papers(db: Sql, scope: 'pen' | 'org', slug: string, day: string |
     const [row] = scope === 'pen'
       ? await db`SELECT to_char(day, 'YYYY-MM-DD') AS day, number, paper, notes, model, reprints, printed_at FROM editions WHERE pen = ${slug} AND day = ${day}::date`
       : await db`SELECT to_char(day, 'YYYY-MM-DD') AS day, number, paper, notes, model, reprints, printed_at FROM company_editions WHERE org = ${slug} AND day = ${day}::date`;
-    return row ? json(edition(row)) : oops('No paper that day.', 404);
+    return row ? json(edition(row)) : oops('No summary that day.', 404);
   }
   if (req.method === 'GET') {
     const rows = scope === 'pen'
@@ -27,7 +27,7 @@ async function papers(db: Sql, scope: 'pen' | 'org', slug: string, day: string |
     return json({ papers: rows.map((r: any) => ({ day: String(r.day).slice(0, 10), number: num(r.number) })) });
   }
   if (req.method === 'POST' && !day) {
-    if (!canWrite) return oops('Only people with a desk here can print the paper.', 401);
+    if (!canWrite) return oops('Only people on this team can make the summary.', 401);
     const body = await req.json().catch(() => ({}));
     const out = await printPaper(db, slug, { reprint: body?.reprint === true, scope });
     return out.ok ? json(out.edition, out.fresh ? 201 : 200) : oops(out.error, out.status);
@@ -45,21 +45,21 @@ export default async (req: Request, context: Context) => {
     const v = await viewerOf(db, req);
     if (top === 'pens') {
       const a = await floorAccess(db, slug, v);
-      if (!a) return oops('There’s no floor here.', 404);
-      if (!a.canView) return oops('This floor is private.', 403);
+      if (!a) return oops('There’s no team here.', 404);
+      if (!a.canView) return oops('This team is private.', 403);
       const canWrite = !!a.me || a.admin;
       if (what === 'papers') return await papers(db, 'pen', slug, day, req, canWrite);
       const place = { scope: 'pen' as const, ref: slug, name: a.pen.name, tz: a.pen.tz, pens: [slug] };
       if (what === 'reports' && req.method === 'GET') return await getReport(db, place, url.searchParams.get('week'));
       if (what === 'reports' && req.method === 'POST') {
-        if (!canWrite) return oops('Only people with a desk here can write the report.', 401);
+        if (!canWrite) return oops('Only people on this team can write the report.', 401);
         return await makeReport(db, place, await req.json().catch(() => ({})));
       }
     }
     if (top === 'orgs') {
       const a = await orgAccess(db, slug, v);
       if (!a) return oops('There’s no company here.', 404);
-      if (!a.member) return oops('Only people at a desk in this company can read this.', 403);
+      if (!a.member) return oops('Only people in this company can read this.', 403);
       if (what === 'papers') return await papers(db, 'org', slug, day, req, true);
       // like the company paper, the company report covers the open floors (private floors keep their news to themselves)
       const pens = (await db`SELECT slug FROM pens WHERE org = ${slug} AND invite_code IS NULL`).map((r: any) => String(r.slug));

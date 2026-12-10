@@ -59,11 +59,11 @@ export async function printPaper(db: Sql, slug: string, opts: { reprint?: boolea
   const S = store[kind];
   const reprint = !!opts.reprint;
   const [place] = await S.place(db, slug);
-  if (!place) return { ok: false, status: 404, error: kind === 'pen' ? 'There’s no floor here.' : 'There’s no company here.' };
+  if (!place) return { ok: false, status: 404, error: kind === 'pen' ? 'There’s no team here.' : 'There’s no company here.' };
   const day = teamDay(place.tz);
   let [have] = await S.today(db, slug, day);
   if (have && !reprint) return { ok: true, edition: edition(have), fresh: false };
-  if (have && num(have.reprints) >= MAX_REPRINTS) return { ok: false, status: 429, error: 'The presses have stopped three times today. Tomorrow’s paper will have the rest.' };
+  if (have && num(have.reprints) >= MAX_REPRINTS) return { ok: false, status: 429, error: 'Today’s summary has been updated three times already. Tomorrow’s will have the rest.' };
 
   // someone else started the presses a moment ago: wait for their copy instead of printing twice
   if (!reprint) {

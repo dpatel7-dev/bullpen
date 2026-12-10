@@ -3,103 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>bullpen · a small office for your team, and a paper every morning</title>
-<meta name="description" content="Status lamps, standups, a morning paper and a weekly report, for one team or a whole company. GitHub and Netlify sit in too.">
-<meta name="theme-color" content="#f1f0ec">
+<title>bullpen · see how your team is doing, at a glance</title>
+<meta name="description" content="A simple team dashboard: who's at their desk, who needs help, what got done. Daily standups, a daily summary and a weekly report, written for you.">
+<meta name="theme-color" content="#f4f5f7">
 <meta property="og:title" content="bullpen">
-<meta property="og:description" content="A small office for your team, and a paper that prints itself every morning.">
+<meta property="og:description" content="See how your team is doing, at a glance.">
 <meta property="og:image" content="/img/og.png">
 <link rel="icon" href="/img/copy.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script>
-  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {} var h = new Date().getHours();
-    document.documentElement.setAttribute('data-look', p || (h >= 18 || h < 7 ? 'dark' : 'light')); })();
+  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {}
+    document.documentElement.setAttribute('data-look', p || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); })();
 </script>
 </head>
-<body class="landing">
-<header class="stop">
+<body>
+<header class="top">
   <a class="brand" href="/"><img src="/img/copy.png" alt="" width="28" height="28">bullpen</a>
-  <nav aria-label="On this page">
-    <a href="#inside">What's inside</a>
-    <a href="#companies">For companies</a>
-    <span id="signin" class="keep"></span>
+  <nav aria-label="Main">
+    <a class="plain" href="#features">How it works</a>
+    <a class="plain" href="#companies">For companies</a>
+    <span id="signin"></span>
   </nav>
 </header>
 
 <main class="wrap">
   <section class="hero" aria-labelledby="hero-t">
-    <p class="kicker"><i></i>Status, standups and a morning paper</p>
-    <h1 id="hero-t">A small office for your team, and a paper that <em>prints itself</em> every morning.</h1>
-    <div class="hero-row">
-      <p class="lede">Everyone gets a desk with a lamp. Amber is heads-down, green is come over, red is stuck. Ship something, write one line, and the bell rings. In the morning it's all in the paper.</p>
-      <div class="go">
-        <button class="btn" type="button" data-act="pretend"><span class="gem"></span>Walk into a pretend office</button>
-        <button class="btn ghost" type="button" data-act="start">Start your own</button>
-      </div>
+    <h1 id="hero-t">See how your team is doing, at a glance.</h1>
+    <p class="lede">Who's at their desk, who needs help, and what got done today. Everyone sets their status with one click, and bullpen writes the daily summary and weekly report for you.</p>
+    <div class="go">
+      <button class="btn brand" type="button" data-act="pretend">Try it with a sample team</button>
+      <button class="btn ghost" type="button" data-act="start">Start your own team</button>
     </div>
+    <p class="fine">Free. No sign-up needed.</p>
     <div class="back" id="back" hidden></div>
   </section>
 
-  <div class="stage wide" id="hero-stage">
-    <canvas id="hero-floor" role="img" aria-label="A pixel office. Six desks; Maya, Leo and Theo are focused, Priya is free with a coffee, Sam has his hand up because he's stuck, and Ines is out."></canvas>
-    <div class="tip" hidden></div>
-  </div>
-
-  <section class="inside" id="inside" aria-labelledby="inside-t">
-    <h2 class="sec" id="inside-t">What's inside</h2>
-
-    <div class="feat">
-      <div class="ft"><span class="num">01</span><h3>The floor</h3>
-        <p>A pixel office with a desk for everyone. One click sets your lamp. When yours goes red, the floor reads what everyone has shipped lately and points at the person most likely to know the answer.</p></div>
-      <div class="fv lampsrow" aria-hidden="true">
-        <span style="--lc:var(--focused)"><i></i>Focused</span><span style="--lc:var(--free)"><i></i>Free</span><span style="--lc:var(--stuck)"><i></i>Stuck</span><span style="--lc:#6b6f80"><i></i>Away</span>
-        <p class="askline"><b>Sam</b> is stuck on a slow build. <span>Ask Maya: she set up the build cache.</span></p>
-      </div>
+  <section class="preview" aria-label="What a team looks like in bullpen">
+    <div class="stage" id="hero-stage">
+      <canvas id="hero-floor" role="img" aria-label="A little pixel office with six desks. Each desk lamp shows that person's status."></canvas>
+      <div class="tip" hidden></div>
     </div>
-
-    <div class="feat flip">
-      <div class="ft"><span class="num">02</span><h3>Standup, then the paper</h3>
-        <p>Three questions once a day, done when it suits you. Blockers turn your lamp red on their own. Overnight, the AI turns the floor's notes into a one-page paper, with a box only you see: who's waiting on you.</p></div>
-      <div class="fv clipping" aria-hidden="true" id="clipping"></div>
-    </div>
-
-    <div class="feat">
-      <div class="ft"><span class="num">03</span><h3>A weekly report that writes itself</h3>
-        <p>What shipped, what's still stuck and for how long, how long people stay stuck, who helped whom. The numbers come straight from the floor; the AI writes the short version for whoever runs the team.</p></div>
-      <div class="fv minireport" aria-hidden="true" id="minireport"></div>
-    </div>
-
-    <div class="feat flip">
-      <div class="ft"><span class="num">04</span><h3>GitHub and Netlify sit in</h3>
-        <p>One link per floor. Merged pull requests show up as shipped, under the author's name. A failed deploy or a red check on main turns a little server desk red until it's fixed.</p></div>
-      <div class="fv botlines" aria-hidden="true">
-        <p><i class="srv gh"></i><b>Ravi</b> Merged api#412: Rate limits per API key</p>
-        <p><i class="srv nl"></i><b>Netlify</b> docs-site is live: New rate limit docs</p>
-        <p class="red"><i class="srv gh"></i><b>GitHub</b> CI failed on api (tests): Bump Node to 22</p>
-      </div>
+    <div class="bar">
+      <b>Every team gets a little office</b>
+      <span class="pill s-focused">Focused</span><span class="pill s-free">Free</span><span class="pill s-stuck">Stuck</span><span class="pill s-away">Away</span>
     </div>
   </section>
 
-  <section class="companies" id="companies" aria-labelledby="co-t">
+  <section class="features" id="features" aria-label="How it works">
+    <div class="card feature">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
+      <h3>1. Say how you are</h3>
+      <p>Pick Focused, Free, Stuck or Away. Post a line when you finish something. If you're stuck, bullpen points you to the teammate most likely to know the answer.</p>
+    </div>
+    <div class="card feature">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="m3.5 6.5 1.5 1.5 2.5-3M3.5 12l1.5 1.5 2.5-3M3.5 17.5 5 19l2.5-3"/></svg>
+      <h3>2. Do a quick standup</h3>
+      <p>Three short questions once a day: what you got done, what's next, and what's in your way. No meeting needed.</p>
+    </div>
+    <div class="card feature">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14.5 3v4.5H19M9 12h7M9 16h5"/></svg>
+      <h3>3. Read the summary</h3>
+      <p>Each morning there's a short summary of yesterday, and each week a report with the numbers. AI writes them from your team's updates.</p>
+    </div>
+  </section>
+
+  <section class="card forcos" id="companies" aria-labelledby="co-t">
     <div>
-      <h2 class="sec" id="co-t">From one team to a whole company</h2>
-      <p class="sub">Start with one floor. Add a floor for every team when you need it.</p>
+      <h2 id="co-t">From one team to a whole company</h2>
+      <p class="muted">Start with one team, and add more whenever you need them.</p>
     </div>
     <ul>
-      <li><b>Many floors, one company page.</b> Every floor's lamps on one screen, and a company paper that covers them all.</li>
-      <li><b>Private floors.</b> Lock a floor and only people with its invite link get in. Change the code any time.</li>
-      <li><b>An admin page.</b> Add and rename floors, see who's where, remove people, hand out admin.</li>
-      <li><b>Sign in with GitHub, or don't.</b> Desk links work with no account at all. Sign in and your desks follow you to any device.</li>
-      <li><b>Search everything.</b> Every note, standup and paper, by word, person, kind or date.</li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Every team on one page.</b> See who's stuck and what got done, across the company.</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Private teams.</b> Only people with the invite link can join.</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>An admin page.</b> Add teams, manage people, and change how each team's office looks.</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Search everything.</b> Find any update, standup or summary.</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Works with GitHub and Netlify.</b> Optional, for software teams.</span></li>
     </ul>
   </section>
 
   <footer class="foot">
-    <span>Made by <a href="https://djp7.pythonanywhere.com">Dhruv</a>. Runs on Netlify.</span>
-    <span class="quiet">Your notes are kept so your team can see them. The paper and the report are written by AI from those notes.</span>
-    <div class="look" role="group" aria-label="Day or night"><button type="button" data-look="light">Day</button><button type="button" data-look="dark">Night</button></div>
+    <span>Made by <a href="https://djp7.pythonanywhere.com">Dhruv</a>.</span>
+    <span>The daily summary and weekly report are written by AI from your team's updates.</span>
+    <div class="look" role="group" aria-label="Light or dark"><button type="button" data-look="light">Light</button><button type="button" data-look="dark">Dark</button></div>
   </footer>
 </main>
 <script type="module" src="/js/home.js"></script>
