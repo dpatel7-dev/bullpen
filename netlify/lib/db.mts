@@ -74,7 +74,7 @@ export async function deskFor(db: Sql, slug: string, req: Request) {
 export const hashKey = (key: string) => sha256('desk:' + key);
 
 export const memberRow = (m: any) => ({
-  id: num(m.id), name: m.name, look: parse(m.look) || {}, status: m.status, now_text: m.now_text || '', status_at: iso(m.status_at),
+  id: num(m.id), name: m.name, look: parse(m.look) || {}, status: m.status, now_text: m.now_text || '', status_at: iso(m.status_at), bot: m.bot || null,
 });
 export const noteRow = (n: any) => ({
   id: num(n.id), member_id: num(n.member_id), kind: n.kind, body: n.body, mentions: ints(n.mentions), helpers: ints(n.helpers),

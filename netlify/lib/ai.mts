@@ -10,9 +10,9 @@ const MATCHER = ['claude-haiku-4-5', 'claude-sonnet-4-6'];
 
 const gatewayOn = () => !!(Netlify.env.get('ANTHROPIC_BASE_URL') || Netlify.env.get('ANTHROPIC_API_KEY'));
 
-async function callTool(models: string[], system: string, tool: any, content: string, maxTokens: number) {
+async function callTool(models: string[], system: string, tool: any, content: string, maxTokens: number, timeout = 24_000) {
   if (!gatewayOn()) { console.warn('[bullpen] AI Gateway is not on yet (it needs one production deploy)'); return null; }
-  const client = new Anthropic({ timeout: 24_000, maxRetries: 0 });
+  const client = new Anthropic({ timeout, maxRetries: 0 });
   for (const model of models) {
     try {
       const msg = await client.messages.create({
@@ -122,10 +122,11 @@ export function templatePaper(facts: PaperFacts) {
   };
 }
 
-export async function writePaper(facts: PaperFacts) {
+export async function writePaper(facts: PaperFacts, opts: { fast?: boolean } = {}) {
   if (!facts.notes.length) return { paper: templatePaper(facts), model: 'template' };
+  // the morning run has a short time limit, so it asks the quicker model first
   const system = `You are the night desk of "The Morning Edition", a one-page paper a small team reads every morning. You turn the floor's notes from the last day into the front page.\n\n${STYLE}`;
-  const out = await callTool(WRITER, system, PAPER_TOOL, `Here is everything posted on the ${facts.team} floor, as JSON. Write today's front page.\n\n${JSON.stringify(facts)}`, 1600);
+  const out = await callTool(opts.fast ? [...WRITER].reverse() : WRITER, system, PAPER_TOOL, `Here is everything posted on the ${facts.team} floor, as JSON. Write today's front page.\n\n${JSON.stringify(facts)}`, 1600, opts.fast ? 11_000 : 24_000);
   if (!out) return { paper: templatePaper(facts), model: 'template' };
   const paper = assemble(out.input, facts);
   if (!paper.headline || !paper.lead.length) return { paper: templatePaper(facts), model: 'template' };

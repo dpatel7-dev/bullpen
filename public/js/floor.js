@@ -367,10 +367,29 @@ export class Floor {
     const R = rng(d.seed);
     const st = m.status || 'away';
     const look = m.look || {};
+    if (m.bot) {
+      // the deploy box: a little server that sits at its own desk and reports in
+      g.fillStyle = '#23263a'; g.fillRect(x + 4, top - 24, 16, 24);
+      g.fillStyle = '#34395a'; g.fillRect(x + 4, top - 24, 16, 1); g.fillRect(x + 4, top - 24, 1, 24);
+      for (let r = 0; r < 4; r++) {
+        const ry = top - 21 + r * 5;
+        g.fillStyle = '#1a1c2a'; g.fillRect(x + 6, ry, 12, 3);
+        const led = st === 'stuck' ? (Math.sin(t * 6 + r) > 0 || this.still ? '#ff5d6c' : '#5a2a32')
+          : (Math.sin(t * (2 + r) + d.seed + r * 2) > -0.2 || this.still ? '#5ee6a0' : '#24533f');
+        g.fillStyle = led; g.fillRect(x + 7, ry + 1, 1, 1);
+        g.fillStyle = '#32c3b4'; g.fillRect(x + 10, ry + 1, 6, 1);
+      }
+      if (st === 'stuck') {
+        const bx = x + 17, by = top - 34;
+        g.fillStyle = '#ffffff'; g.fillRect(bx, by, 9, 8); g.fillRect(bx + 1, by + 8, 2, 1);
+        if (this.still || Math.sin(t * 3) > -0.6) { g.fillStyle = '#ff5d6c'; g.fillRect(bx + 4, by + 1, 1, 4); g.fillRect(bx + 4, by + 6, 1, 1); }
+      }
+    } else {
     // chair behind
     g.fillStyle = '#2b2f45'; g.fillRect(x + 5, top - 10, 14, 10);
     g.fillStyle = '#3d4260'; g.fillRect(x + 6, top - 10, 12, 1);
-    if (st === 'away') {
+    }
+    if (m.bot) { /* drawn above */ } else if (st === 'away') {
       // a jacket on the chair, and nobody home
       g.fillStyle = personInk(look).T; g.fillRect(x + 7, top - 9, 10, 6); g.fillRect(x + 6, top - 9, 2, 8); g.fillRect(x + 16, top - 9, 2, 8);
     } else {
@@ -406,7 +425,7 @@ export class Floor {
       g.fillStyle = lamp; g.globalAlpha = 0.18; g.fillRect(x + 3, top - 6, 8, 5); g.globalAlpha = 1;
     }
     // their thing on the desk
-    (ITEM_DRAW[look.item] || ITEM_DRAW.none)(g, x + 37, top);
+    if (!m.bot) (ITEM_DRAW[look.item] || ITEM_DRAW.none)(g, x + 37, top);
     // the morning paper, folded on the desk
     if (paperWaiting && on) { g.fillStyle = '#f4efe4'; g.fillRect(x + 14, top - 1, 7, 2); g.fillStyle = '#9aa0ad'; g.fillRect(x + 15, top - 1, 5, 1); }
     // the desk itself

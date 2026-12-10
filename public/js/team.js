@@ -30,6 +30,25 @@ let seenNotes = new Set();
 let composeKind = 'shipped';
 let composeMentions = new Set();
 
+// the shipped bell: a small desk bell, made in WebAudio so there's no file to load
+let audio = null;
+const bellOn = () => store.get('bell') !== 'off';
+function bell() {
+  if (!bellOn()) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime, out = audio.createGain();
+    out.gain.value = 0.16; out.connect(audio.destination);
+    for (const [f, a, d] of [[1568, 1, 1.4], [2349, 0.45, 0.9], [3951, 0.18, 0.35]]) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05);
+    }
+  } catch {}
+}
+
 const dayOf = (iso, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 const timeOf = (iso, tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
@@ -52,7 +71,12 @@ async function load() {
   if (!desk) { show('floor'); join(); return; }
   const p = new URLSearchParams(location.search);
   if (p.get('new')) { history.replaceState(null, '', location.pathname); inviteHelp(); }
-  if (p.get('try')) { history.replaceState(null, '', location.pathname); setTimeout(() => toast('You’re at the desk with the yellow line. Try the red Stuck lamp, or open today’s paper.', 5200), 900); }
+  if (p.get('try')) {
+    history.replaceState(null, '', location.pathname);
+    show('paper');
+    setTimeout(() => toast('This is the pretend team’s paper, written from their notes. Hit Floor to walk around the office.', 5600), 900);
+    return;
+  }
   show(firstView());
 }
 
@@ -123,7 +147,8 @@ function renderDesk() {
   const me = desk && state.members.find((m) => m.id === desk.id);
   if (!me) { el.innerHTML = `<h3>Your desk</h3><p class="sub" style="margin:0 0 12px">You're looking at ${esc(state.pen.name)}'s floor.</p><button class="btn" type="button" id="sit"><span class="gem"></span>Pull up a chair</button>`; $('#sit', el).onclick = join; return; }
   const kinds = Object.entries(KINDS).map(([k, v]) => `<button type="button" data-kind="${k}" style="--kc:${v.color}" aria-pressed="${k === composeKind}">${v.label}</button>`).join('');
-  const others = state.members.filter((m) => m.id !== me.id);
+  const others = state.members.filter((m) => m.id !== me.id && !m.bot);
+  const hasBot = state.members.some((m) => m.bot);
   el.innerHTML = `
     <div class="me"><span id="mehead"></span><div><h3>${esc(me.name)}</h3><small>Your desk on ${esc(state.pen.name)}</small></div></div>
     <div class="lampset" role="group" aria-label="Your lamp">${['focused', 'free', 'stuck', 'away'].map((s) => `<button type="button" data-status="${s}" style="--lc:${LAMP[s] || '#7a7f93'}" aria-pressed="${me.status === s}"><i></i>${STATUS[s]}</button>`).join('')}</div>
@@ -134,7 +159,19 @@ function renderDesk() {
       <div class="mentions" id="mentions" ${composeKind === 'ask' || composeKind === 'stuck' ? '' : 'hidden'}><small>Tag:</small>${others.map((m) => `<button type="button" data-m="${m.id}" aria-pressed="${composeMentions.has(m.id)}">${esc(m.name)}</button>`).join('') || '<small>nobody else here yet</small>'}</div>
       <button class="btn" type="submit" id="post"><span class="gem" style="background:${KINDS[composeKind].color}"></span>Post to the floor</button>
     </form>
-    <div class="deskfoot"><span>On another device? <button type="button" id="mylink">Copy your desk link</button>. Keep it to yourself.</span><span><button type="button" id="leave">Leave this floor</button></span></div>`;
+    <details class="hook" id="hookbox" ${hookOpen ? 'open' : ''}>
+      <summary><span class="rack" aria-hidden="true"></span>${hasBot ? 'Your Netlify desk' : 'Hook up a Netlify site'}</summary>
+      <p>Your deploys get a desk of their own. A live production deploy rings the bell and goes in the paper. A failed one turns its lamp red, and the floor finds someone to look at it.</p>
+      <label class="field">This floor's deploy link<span class="hookurl"><input id="hookurl" readonly value="${esc(hookUrl || '')}" placeholder="getting it…"><button type="button" id="copyhook">Copy</button></span></label>
+      <ol>
+        <li>In Netlify, open your site and go to <b>Project configuration</b>, then <b>Notifications</b>.</li>
+        <li>Under <b>Deploy notifications</b>, open <b>Add notification</b> and pick <b>HTTP Post Request</b>.</li>
+        <li>Event: <b>Deploy succeeded</b>. URL: paste the link above. Save.</li>
+        <li>Add one more the same way for <b>Deploy failed</b>.</li>
+      </ol>
+      <p class="hooktry">No site handy? <button type="button" id="fakeship">Pretend a deploy went live</button> or <button type="button" id="fakefail">one failed</button>.</p>
+    </details>
+    <div class="deskfoot"><span>On another device? <button type="button" id="mylink">Copy your desk link</button>. Keep it to yourself.</span><span>The shipped bell is ${bellOn() ? 'on' : 'off'}. <button type="button" id="belltoggle">Turn it ${bellOn() ? 'off' : 'on'}</button></span><span><button type="button" id="leave">Leave this floor</button></span></div>`;
   $('#mehead', el).replaceWith(headCanvas(me.look, 44));
   el.querySelectorAll('[data-status]').forEach((b) => b.onclick = () => setMe({ status: b.dataset.status }));
   const nt = $('#nowtext', el);
@@ -143,7 +180,38 @@ function renderDesk() {
   el.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const id = +b.dataset.m; composeMentions.has(id) ? composeMentions.delete(id) : composeMentions.add(id); b.setAttribute('aria-pressed', String(composeMentions.has(id))); });
   $('#compose', el).onsubmit = post;
   $('#mylink', el).onclick = () => { navigator.clipboard?.writeText(`${location.origin}/p/${slug}#desk=${desk.id}.${desk.key}`); toast('Copied. Open it on your other device and your desk comes with you.'); };
+  $('#belltoggle', el).onclick = () => { store.set('bell', bellOn() ? 'off' : 'on'); if (bellOn()) bell(); renderDesk(); };
+  const hb = $('#hookbox', el);
+  hb.ontoggle = () => { hookOpen = hb.open; if (hb.open) getHook(); };
+  if (hb.open) getHook();
+  $('#copyhook', el).onclick = async () => { const u = await getHook(); if (u) { navigator.clipboard?.writeText(u); toast('Deploy link copied. Paste it into Netlify’s deploy notification.'); } };
+  $('#fakeship', el).onclick = () => fakeDeploy('ready');
+  $('#fakefail', el).onclick = () => fakeDeploy('error');
   $('#leave', el).onclick = () => { if (confirm('Forget your desk on this browser? Your notes stay on the floor.')) { store.set('desk:' + slug, null); location.reload(); } };
+}
+
+let hookUrl = null, hookOpen = false;
+async function getHook() {
+  if (hookUrl) return hookUrl;
+  try {
+    hookUrl = (await api(`/pens/${slug}/hook`, { key: desk.key })).url;
+    const i = $('#hookurl'); if (i) i.value = hookUrl;
+    return hookUrl;
+  } catch (e) { toast(e.message); return null; }
+}
+// sends the same kind of message Netlify sends, so you can see what happens without a real site
+async function fakeDeploy(stateName) {
+  const url = await getHook(); if (!url) return;
+  const site = state.pen.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'your-site';
+  const body = stateName === 'ready'
+    ? { name: site, state: 'ready', context: 'production', branch: 'main', title: 'Test deploy from bullpen' }
+    : { name: site, state: 'error', context: 'production', branch: 'main', title: 'Test deploy from bullpen', error_message: 'Build script returned non-zero exit code: 2' };
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'That didn’t go through.');
+    await refresh();
+    if (stateName === 'error') toast('The Netlify desk’s lamp went red. Whoever fixes it can mark it sorted.');
+  } catch (e) { toast(e.message); }
 }
 
 async function setMe(patch) {
@@ -165,7 +233,7 @@ async function post(e) {
     seenNotes.add(out.note.id);
     if (out.me) Object.assign(state.members.find((m) => m.id === desk.id), out.me);
     composeMentions.clear();
-    if (composeKind === 'shipped') { floor.ding(desk.id); toast('Shipped. The bell rang, and it goes in tomorrow’s paper.'); }
+    if (composeKind === 'shipped') { floor.ding(desk.id); bell(); toast('Shipped. The bell rang, and it goes in tomorrow’s paper.'); }
     if (composeKind === 'stuck') toast('Your lamp is red now. The floor is looking for someone who can help.');
     render();
     $('#body').value = '';
@@ -299,7 +367,7 @@ function inviteHelp() {
 function join() {
   chairMaker($('#modal'), {
     title: 'Pull up a chair',
-    sub: `You're joining ${state.pen.name}. ${state.members.length ? state.members.length + (state.members.length === 1 ? ' person is' : ' people are') + ' already here.' : 'You’re the first one in.'}`,
+    sub: (() => { const n = state.members.filter((m) => !m.bot).length; return `You're joining ${state.pen.name}. ${n ? n + (n === 1 ? ' person is' : ' people are') + ' already here.' : 'You’re the first one in.'}`; })(),
     button: 'Take a desk',
     onSubmit: async ({ name, look }) => {
       if (!name) throw new Error('Pick a name so people know whose desk it is.');
@@ -330,8 +398,9 @@ async function refresh() {
     for (const n of fresh) {
       if (seenNotes.size && n.kind === 'shipped' && (!desk || n.member_id !== desk.id)) {
         floor && floor.ding(n.member_id);
+        bell();
         const who = state.members.find((m) => m.id === n.member_id);
-        toast(`${who ? who.name : 'Someone'} shipped: ${n.body}`);
+        toast(who && who.bot ? n.body : `${who ? who.name : 'Someone'} shipped: ${n.body}`);
       }
     }
     next.notes.forEach((n) => seenNotes.add(n.id));

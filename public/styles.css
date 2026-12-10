@@ -236,6 +236,24 @@ p { text-wrap: pretty; }
 .mentions button { border: 0; cursor: pointer; border-radius: 9px; padding: 5px 9px; font-size: .84rem; background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 .mentions button[aria-pressed=true] { background: var(--ink); color: var(--bg); box-shadow: none; }
 .mentions small { color: var(--faint); align-self: center; font-size: .82rem; }
+/* the Netlify desk hookup */
+.hook { margin-top: 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-size: .9rem; color: var(--muted); }
+.hook summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-weight: 700; color: var(--ink); }
+.hook summary::-webkit-details-marker { display: none; }
+.hook summary::after { content: "+"; margin-left: auto; font: 700 1.1rem/1 var(--mono); color: var(--faint); }
+.hook[open] summary::after { content: "–"; }
+.hook .rack { width: 12px; height: 16px; border-radius: 3px; background: #23263a; flex: none;
+  background-image: linear-gradient(90deg, #5ee6a0 0 2px, transparent 2px 4px, #32c3b4 4px 10px, transparent 10px); background-size: 100% 2px; background-repeat: repeat-y;
+  background-position: 2px 3px; box-shadow: inset 0 0 0 1px #34395a; }
+.hook > *:not(summary) { margin: 0 14px 12px; }
+.hook p { margin-top: 0; }
+.hook ol { padding-left: 18px; display: grid; gap: 4px; }
+.hook ol b { color: var(--ink); font-weight: 700; }
+.hook .hookurl { display: flex; gap: 6px; }
+.hook .hookurl input { font: .8rem/1.3 var(--mono); }
+.hook .hookurl button, .hooktry button { all: unset; cursor: pointer; }
+.hook .hookurl button { padding: 0 12px; border-radius: 10px; font-weight: 700; color: var(--bg); background: var(--ink); }
+.hooktry button { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
 .deskfoot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .86rem; color: var(--muted); display: grid; gap: 6px; }
 .deskfoot button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
 .feed { min-width: 0; }

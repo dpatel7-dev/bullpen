@@ -41,8 +41,8 @@
       <div>
         <p class="lede">Everyone gets a desk with a lamp. Amber means heads-down. Green means come over. Red means stuck. When you ship something, write one line and the bell rings. Overnight it all gets turned into a <b>morning paper</b>, so the first thing your team reads is what actually happened.</p>
         <div class="go">
-          <button class="btn" type="button" data-act="start"><span class="gem"></span>Start a floor</button>
-          <button class="btn ghost" type="button" data-act="pretend">Try it with a pretend team</button>
+          <button class="btn" type="button" data-act="pretend"><span class="gem"></span>Walk into a pretend office</button>
+          <button class="btn ghost" type="button" data-act="start">Start a floor</button>
         </div>
         <p class="fine">No sign-up. You share one link with your team.</p>
       </div>
@@ -81,12 +81,22 @@
       </div>
     </section>
 
+    <section class="band" id="deploys" aria-labelledby="deploys-t">
+      <h2 class="sec" id="deploys-t">Your deploys get a desk too</h2>
+      <p class="sub">Paste your floor's deploy link into a Netlify site's deploy notifications, and a little server pulls up a desk next to everyone else.</p>
+      <div class="lamps">
+        <div class="lampchip" style="--lc:var(--free)"><i></i><div><b>Production goes live</b><span>The bell rings, and it's in the paper.</span></div></div>
+        <div class="lampchip" style="--lc:var(--stuck)"><i></i><div><b>A deploy fails</b><span>Its lamp goes red and the floor finds who can help.</span></div></div>
+        <div class="lampchip" style="--lc:var(--focused)"><i></i><div><b>The next one works</b><span>The red note sorts itself.</span></div></div>
+      </div>
+    </section>
+
     <section class="band" id="keeps" aria-labelledby="keeps-t">
       <h2 class="sec" id="keeps-t">What it keeps</h2>
       <ul class="rules">
         <li><b>Your notes, your lamp, your desk.</b> They're saved in a database so your teammates can see them and the paper can be written. Nothing else about you.</li>
         <li><b>No accounts.</b> Your desk is tied to this browser with a key. If you want it on another device, your desk has a private link for that.</li>
-        <li><b>The paper is written by AI.</b> It reads the floor's notes from the last day and a half, through Netlify's AI Gateway, which doesn't store them.</li>
+        <li><b>The paper is written by AI.</b> It reads the floor's notes from the last day and a half, through Netlify's AI Gateway. If the AI is down, the paper is put together by hand from the same notes.</li>
         <li><b>Anyone with the floor link can join.</b> Keep it to your team, the same way you would with a shared doc.</li>
       </ul>
     </section>

@@ -37,6 +37,7 @@ export async function api(path, { method = 'GET', body, key } = {}) {
 
 export function toast(text, ms = 2600) {
   const t = document.createElement('div');
+  document.querySelectorAll('.toast').forEach((x) => x.remove()); // one at a time, the newest wins
   t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), ms);
@@ -49,6 +50,12 @@ export function headCanvas(look, size = 34, pose = 'free') {
   c.style.width = c.style.height = size + 'px';
   const g = c.getContext('2d');
   g.fillStyle = '#2a2d3d'; g.fillRect(0, 0, 12, 12);
+  if (look && look.style === 'bot') {
+    // the deploy box
+    g.fillStyle = '#23263a'; g.fillRect(2, 1, 8, 11);
+    for (let r = 0; r < 3; r++) { g.fillStyle = '#5ee6a0'; g.fillRect(3, 2 + r * 3, 1, 1); g.fillStyle = '#32c3b4'; g.fillRect(5, 2 + r * 3, 4, 1); }
+    return c;
+  }
   drawGrid(g, personGrid(look || {}, pose === 'stuck' ? 'free' : pose).slice(2, 14), personInk(look || {}), 0, 0);
   return c;
 }

@@ -18,7 +18,9 @@ Live at **https://bullpen-floor.netlify.app**
 
 You post short notes as you go: *shipped*, *stuck*, *ask*, *plan* or *FYI*. Shipping something rings the bell and adds a tally mark to the whiteboard. When you post that you're stuck, your lamp goes red and the floor works out which teammate is most likely to know the answer, from what they've posted, and draws a line from their desk to yours.
 
-**The Morning Edition** is a one-page newspaper the floor prints every morning from the last day's notes: a front-page story, what shipped, who's still stuck (and who might help), open asks as classified ads, a quote of the day, and a "Waiting on you" box that's different for each reader. Old editions stay as back issues.
+**The Morning Edition** is a one-page newspaper the floor prints every morning from the last day's notes (a scheduled function goes round between 6 and 11 in each team's own time zone, so it's on the desks before people get in): a front-page story, what shipped, who's still stuck (and who might help), open asks as classified ads, a quote of the day, and a "Waiting on you" box that's different for each reader. Old editions stay as back issues.
+
+**Your deploys get a desk.** Each floor has a deploy link. Paste it into a Netlify site's deploy notifications (*Project configuration → Notifications → Deploy notifications → HTTP Post Request*, once for *Deploy succeeded* and once for *Deploy failed*) and a little server sits down at its own desk. A live production deploy rings the bell and goes in tomorrow's paper. A failed one turns its lamp red, and the floor points at the teammate most likely to know why. The next good deploy sorts the red note by itself. There's a "pretend a deploy" button on your desk if you want to see it without a real site.
 
 No accounts. You share one link with your team. Your desk is tied to your browser with a key, and you can copy a private link to take it to another device.
 
@@ -40,9 +42,10 @@ public/                 the pages (no build step)
   js/floor.js           the pixel office
   js/paper.js           the newspaper
   js/team.js            your desk, the notes, the paper, keeping live
-netlify/functions/      pens (the floor), papers (the Morning Edition)
-netlify/lib/            the database helper, and the AI
-netlify/database/       the migration
+netlify/functions/      pens (the floor and the deploy hook), papers (the Morning Edition),
+                        morning (the scheduled run that prints each floor's paper)
+netlify/lib/            the database helper, the AI, and the press (prints one paper, once)
+netlify/database/       the migrations
 ```
 
 ## Putting it online

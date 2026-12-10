@@ -6,9 +6,12 @@
 //   POST  /api/pens/:slug/notes              post a note (a stuck note asks the AI who can help)
 //   POST  /api/pens/:slug/notes/:id/help     "I can help"
 //   POST  /api/pens/:slug/notes/:id/done     "Sorted"
+//   GET   /api/pens/:slug/hook               the floor's deploy-hook address (for people at a desk)
+//   POST  /api/hooks/:slug/:key              Netlify calls this when a deploy succeeds or fails
 import type { Config, Context } from '@netlify/functions';
 import { sql, num, json, oops, text, teamDay, validTz, cleanLook, deskFor, hashKey, randomKey, memberRow, noteRow, ints, parse, type Sql } from '../lib/db.mts';
 import { suggestHelper } from '../lib/ai.mts';
+import { printPaper } from '../lib/press.mts';
 import { SAMPLE_MEMBERS, SAMPLE_NOTES } from '../../public/js/sample.js';
 
 const KINDS = ['shipped', 'stuck', 'ask', 'plan', 'fyi'];
@@ -26,7 +29,7 @@ async function floorOf(db: Sql, slug: string, youId: number | null) {
   if (!pen) return null;
   // a lamp nobody has touched in ten hours is shown as away, so the floor doesn't lie overnight
   const members = await db`
-    SELECT id, name, look, now_text, status_at,
+    SELECT id, name, look, now_text, status_at, bot,
            CASE WHEN key_hash IS NOT NULL AND seen_at < now() - interval '10 hours' THEN 'away' ELSE status END AS status
     FROM members WHERE pen = ${slug} ORDER BY id`;
   const notes = await db`
@@ -74,7 +77,7 @@ async function seedPretend(db: Sql, slug: string, youId: number) {
            VALUES (${slug}, ${ids.get('s3')!}, 'ask', 'Could you check the new pricing page on your phone and tell me if anything looks off?', ${[youId]}::int[], ${new Date(Date.now() - 9 * 36e5).toISOString()}::timestamptz)`;
 }
 
-async function create(db: Sql, req: Request) {
+async function create(db: Sql, req: Request, context: Context) {
   const body = await req.json().catch(() => null);
   const name = text(body?.name, 40);
   if (!name) return oops('Give the floor a name.');
@@ -83,7 +86,11 @@ async function create(db: Sql, req: Request) {
   await db`INSERT INTO pens (slug, name, tz, pretend) VALUES (${slug}, ${name}, ${validTz(body?.tz)}, ${pretend})`;
   try {
     const you = await addMember(db, slug, body?.you);
-    if (pretend) await seedPretend(db, slug, you.member.id);
+    if (pretend) {
+      await seedPretend(db, slug, you.member.id);
+      // the pretend team's paper goes to press straight away, so it's ready by the time you look
+      context.waitUntil(printPaper(db, slug).then(() => {}, (e) => console.error('[bullpen] first paper:', e.message)));
+    }
     return json({ slug, ...you }, 201);
   } catch (e) {
     await db`DELETE FROM pens WHERE slug = ${slug}`;
@@ -137,14 +144,49 @@ async function noteAct(db: Sql, slug: string, me: { id: number }, id: number, ac
     await db`UPDATE notes SET resolved_at = now(), resolved_by = ${me.id} WHERE id = ${id} AND resolved_at IS NULL`;
     // nothing else stuck? their lamp goes back to focused
     if (n.kind === 'stuck') {
-      await db`UPDATE members SET status = 'focused', status_at = now()
+      await db`UPDATE members SET status = CASE WHEN bot IS NOT NULL THEN 'free' ELSE 'focused' END, status_at = now()
                WHERE id = ${num(n.member_id)} AND status = 'stuck'
                AND NOT EXISTS (SELECT 1 FROM notes WHERE member_id = ${num(n.member_id)} AND kind = 'stuck' AND resolved_at IS NULL)`;
     }
   } else return oops('Not something a note can do.', 404);
   const [row] = await db`SELECT id, member_id, kind, body, mentions, helpers, suggest, resolved_at, resolved_by, created_at FROM notes WHERE id = ${id}`;
-  const members = await db`SELECT id, name, look, status, now_text, status_at FROM members WHERE pen = ${slug} ORDER BY id`;
+  const members = await db`SELECT id, name, look, status, now_text, status_at, bot FROM members WHERE pen = ${slug} ORDER BY id`;
   return json({ note: noteRow(row), members: members.map(memberRow) });
+}
+
+// A Netlify deploy, reported by the site's "HTTP POST request" deploy notification.
+// Production deploys only: one that went live rings the bell, one that failed turns the Netlify desk's lamp red.
+async function deployHook(db: Sql, slug: string, key: string, req: Request, context: Context) {
+  if (req.method !== 'POST') return oops('Netlify posts here.', 405);
+  const [pen] = await db`SELECT slug, hook_key FROM pens WHERE slug = ${slug}`;
+  if (!pen || !pen.hook_key || pen.hook_key !== key) return oops('Not a hook.', 404);
+  const d = await req.json().catch(() => null) as any;
+  if (!d || typeof d !== 'object') return oops('Not a deploy.');
+  const ctx = String(d.context || 'production');
+  const state = String(d.state || '');
+  if (ctx !== 'production' || !['ready', 'error'].includes(state)) return json({ ok: true, skipped: `${ctx} ${state}` });
+  const site = text(d.name || d.site_name || 'a site', 60);
+  let [bot] = await db`SELECT id, name FROM members WHERE pen = ${slug} AND bot = 'netlify'`;
+  if (!bot) {
+    [bot] = await db`INSERT INTO members (pen, name, look, status, now_text, bot) VALUES (${slug}, 'Netlify', ${JSON.stringify({ style: 'bot' })}::jsonb, 'free', 'watching your deploys', 'netlify') RETURNING id, name`;
+  }
+  const botId = num(bot.id);
+  let note;
+  if (state === 'ready') {
+    const title = text(d.title || d.commit_message || '', 140);
+    [note] = await db`INSERT INTO notes (pen, member_id, kind, body) VALUES (${slug}, ${botId}, 'shipped', ${`${site} is live${title ? ': ' + title : '.'}`}) RETURNING id`;
+    await db`UPDATE notes SET resolved_at = now(), resolved_by = ${botId}
+             WHERE member_id = ${botId} AND kind = 'stuck' AND resolved_at IS NULL AND body LIKE ${site + ' %'}`;
+  } else {
+    const why = text(d.error_message || '', 160);
+    const words = `${site} failed to deploy${why ? ': ' + why : '.'}`;
+    [note] = await db`INSERT INTO notes (pen, member_id, kind, body) VALUES (${slug}, ${botId}, 'stuck', ${words}) RETURNING id`;
+    context.waitUntil(findHelper(db, slug, num(note.id), { id: botId, name: 'Netlify' }, words, []));
+  }
+  await db`UPDATE members SET now_text = ${'last deploy: ' + site}, status_at = now(),
+             status = CASE WHEN EXISTS (SELECT 1 FROM notes WHERE member_id = ${botId} AND kind = 'stuck' AND resolved_at IS NULL) THEN 'stuck' ELSE 'free' END
+           WHERE id = ${botId}`;
+  return json({ ok: true, note: num(note.id) });
 }
 
 export default async (req: Request, context: Context) => {
@@ -153,10 +195,18 @@ export default async (req: Request, context: Context) => {
   const { slug, id, act } = (context.params || {}) as Record<string, string>;
   const path = new URL(req.url).pathname;
   try {
-    if (!slug) return req.method === 'POST' ? await create(db, req) : oops('Not here.', 405);
+    if (!slug) return req.method === 'POST' ? await create(db, req, context) : oops('Not here.', 405);
+    if (path.startsWith('/api/hooks/')) return await deployHook(db, slug, String((context.params as any).key || ''), req, context);
     if (!/^[a-z0-9-]{4,60}$/.test(slug)) return oops('There’s no floor here.', 404);
     const me = await deskFor(db, slug, req);
 
+    if (path.endsWith('/hook')) {
+      if (!me) return oops('Only people with a desk here can see the hook.', 401);
+      let [pen] = await db`SELECT hook_key FROM pens WHERE slug = ${slug}`;
+      if (!pen) return oops('There’s no floor here.', 404);
+      if (!pen.hook_key) [pen] = await db`UPDATE pens SET hook_key = coalesce(hook_key, ${randomKey(16)}) WHERE slug = ${slug} RETURNING hook_key`;
+      return json({ url: `${new URL(req.url).origin}/api/hooks/${slug}/${pen.hook_key}` });
+    }
     if (req.method === 'GET' && !path.endsWith('/members')) {
       if (me) await db`UPDATE members SET seen_at = now() WHERE id = ${me.id} AND seen_at < now() - interval '2 minutes'`;
       const floor = await floorOf(db, slug, me ? me.id : null);
@@ -189,6 +239,6 @@ export default async (req: Request, context: Context) => {
 };
 
 export const config: Config = {
-  path: ['/api/pens', '/api/pens/:slug', '/api/pens/:slug/members', '/api/pens/:slug/me', '/api/pens/:slug/notes', '/api/pens/:slug/notes/:id/:act'],
+  path: ['/api/pens', '/api/pens/:slug', '/api/pens/:slug/members', '/api/pens/:slug/me', '/api/pens/:slug/notes', '/api/pens/:slug/notes/:id/:act', '/api/pens/:slug/hook', '/api/hooks/:slug/:key'],
   rateLimit: { action: 'rate_limit', aggregateBy: ['ip', 'domain'], windowSize: 60, windowLimit: 150 },
 };
