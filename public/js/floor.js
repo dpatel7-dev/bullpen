@@ -369,18 +369,18 @@ export class Floor {
     const look = m.look || {};
     if (m.bot) {
       // the deploy box: a little server that sits at its own desk and reports in
-      g.fillStyle = '#23263a'; g.fillRect(x + 4, top - 24, 16, 24);
-      g.fillStyle = '#34395a'; g.fillRect(x + 4, top - 24, 16, 1); g.fillRect(x + 4, top - 24, 1, 24);
-      for (let r = 0; r < 4; r++) {
-        const ry = top - 21 + r * 5;
-        g.fillStyle = '#1a1c2a'; g.fillRect(x + 6, ry, 12, 3);
+      g.fillStyle = '#23263a'; g.fillRect(x + 5, top - 17, 15, 17);
+      g.fillStyle = '#34395a'; g.fillRect(x + 5, top - 17, 15, 1); g.fillRect(x + 5, top - 17, 1, 17);
+      for (let r = 0; r < 3; r++) {
+        const ry = top - 15 + r * 5;
+        g.fillStyle = '#1a1c2a'; g.fillRect(x + 7, ry, 11, 3);
         const led = st === 'stuck' ? (Math.sin(t * 6 + r) > 0 || this.still ? '#ff5d6c' : '#5a2a32')
           : (Math.sin(t * (2 + r) + d.seed + r * 2) > -0.2 || this.still ? '#5ee6a0' : '#24533f');
-        g.fillStyle = led; g.fillRect(x + 7, ry + 1, 1, 1);
-        g.fillStyle = '#32c3b4'; g.fillRect(x + 10, ry + 1, 6, 1);
+        g.fillStyle = led; g.fillRect(x + 8, ry + 1, 1, 1);
+        g.fillStyle = m.bot === 'github' ? '#b9a6ff' : '#32c3b4'; g.fillRect(x + 11, ry + 1, 5, 1);
       }
       if (st === 'stuck') {
-        const bx = x + 17, by = top - 34;
+        const bx = x + 17, by = top - 27;
         g.fillStyle = '#ffffff'; g.fillRect(bx, by, 9, 8); g.fillRect(bx + 1, by + 8, 2, 1);
         if (this.still || Math.sin(t * 3) > -0.6) { g.fillStyle = '#ff5d6c'; g.fillRect(bx + 4, by + 1, 1, 4); g.fillRect(bx + 4, by + 6, 1, 1); }
       }

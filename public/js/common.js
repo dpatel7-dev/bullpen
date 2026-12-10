@@ -24,15 +24,58 @@ export function setupChrome() {
   }
 }
 
+// every desk key and admin key this browser holds, so one request can open whatever you have
+export function keyring() {
+  const desks = [], admins = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.startsWith('desk:')) { const v = store.get(k); if (v && v.key) desks.push(v.key); }
+      if (k.startsWith('admin:')) { const v = store.get(k); if (typeof v === 'string') admins.push(v); }
+    }
+  } catch {}
+  return { desks: desks.slice(0, 40), admins: admins.slice(0, 40) };
+}
+
 export async function api(path, { method = 'GET', body, key } = {}) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
+  const ring = keyring();
   if (key) headers['x-desk-key'] = key;
-  const res = await fetch('/api' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (ring.desks.length) headers['x-desk-keys'] = ring.desks.join(',');
+  if (ring.admins.length) headers['x-admin-keys'] = ring.admins.join(',');
+  const res = await fetch('/api' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
   let out = null;
   try { out = await res.json(); } catch {}
-  if (!res.ok) { const e = new Error((out && out.error) || 'Something went wrong (' + res.status + ').'); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error((out && out.error) || 'Something went wrong (' + res.status + ').'); e.status = res.status; e.data = out; throw e; }
   return out;
+}
+
+export async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); if (done) toast(done); }
+  catch { prompt('Copy this:', text); }
+}
+
+export const KINDS = {
+  shipped: { label: 'Shipped', hint: 'What went out? One line is plenty.' },
+  stuck: { label: 'Stuck', hint: 'What are you stuck on? Be specific and someone will spot it.' },
+  ask: { label: 'Ask', hint: 'What do you need, and from whom?' },
+  plan: { label: 'Plan', hint: 'What are you doing today?' },
+  fyi: { label: 'FYI', hint: 'Something everyone should know.' },
+};
+export const STATUS = { focused: 'Focused', free: 'Free', stuck: 'Stuck', away: 'Away' };
+export const dayOf = (iso, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+export const timeOf = (iso, tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+export const niceDay = (d) => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+export const shortDay = (d) => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+export function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+  const d = Math.round(h / 24);
+  return d + (d === 1 ? ' day ago' : ' days ago');
 }
 
 export function toast(text, ms = 2600) {
@@ -44,16 +87,17 @@ export function toast(text, ms = 2600) {
 }
 
 // a pixel head for lists and the desk panel
-export function headCanvas(look, size = 34, pose = 'free') {
+export function headCanvas(look, size = 34, pose = 'free', bot = null) {
   const c = document.createElement('canvas');
-  c.width = 12; c.height = 12;
+  c.width = 12; c.height = 12; c.className = 'head';
   c.style.width = c.style.height = size + 'px';
   const g = c.getContext('2d');
   g.fillStyle = '#2a2d3d'; g.fillRect(0, 0, 12, 12);
   if (look && look.style === 'bot') {
     // the deploy box
     g.fillStyle = '#23263a'; g.fillRect(2, 1, 8, 11);
-    for (let r = 0; r < 3; r++) { g.fillStyle = '#5ee6a0'; g.fillRect(3, 2 + r * 3, 1, 1); g.fillStyle = '#32c3b4'; g.fillRect(5, 2 + r * 3, 4, 1); }
+    const stripe = bot === 'github' ? '#b9a6ff' : '#32c3b4';
+    for (let r = 0; r < 3; r++) { g.fillStyle = '#5ee6a0'; g.fillRect(3, 2 + r * 3, 1, 1); g.fillStyle = stripe; g.fillRect(5, 2 + r * 3, 4, 1); }
     return c;
   }
   drawGrid(g, personGrid(look || {}, pose === 'stuck' ? 'free' : pose).slice(2, 14), personInk(look || {}), 0, 0);
@@ -125,3 +169,6 @@ export function chairMaker(host, { title, sub, button, extra = '', name = '', lo
   setTimeout(() => form.name.focus(), 50);
   return { close };
 }
+
+// a small padlock, for private floors
+export const LOCK = '<svg class="lockicon" viewBox="0 0 10 12" aria-hidden="true"><path fill="currentColor" d="M2 5V3.5a3 3 0 0 1 6 0V5h.5A1.5 1.5 0 0 1 10 6.5v4A1.5 1.5 0 0 1 8.5 12h-7A1.5 1.5 0 0 1 0 10.5v-4A1.5 1.5 0 0 1 1.5 5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';

@@ -37,7 +37,7 @@ export function paperHTML(paper, extra) {
   return `
   <header class="mast">
     <div class="ear left"><span>No. ${esc(p.number || 1)}</span><span>Free for staff</span></div>
-    <div class="title"><span class="team">${esc(extra.team)}</span><h2>The Morning Edition</h2></div>
+    <div class="title"><span class="team">${esc(extra.team)}</span><h2>${esc(extra.masthead || 'The Morning Edition')}</h2></div>
     <div class="ear right weather">${WEATHER_ICON[wk]}<span><b>${esc(p.weather?.label || 'Clear')}</b>${esc(p.weather?.line || '')}</span></div>
   </header>
   <div class="dateline"><span>${esc(longDate(extra.day))}</span><span>${esc(extra.printed || '')}</span></div>
@@ -70,12 +70,12 @@ export function paperHTML(paper, extra) {
 
 // the same paper, built from the floor's notes (used for the pretend team, and to work out the facts)
 export function factsFromNotes(notes, members, readerId) {
-  const name = (id) => (members.find((m) => m.id === id) || {}).name || 'Someone';
+  const name = (n) => n.who || (members.find((m) => m.id === n.member_id) || {}).name || 'Someone';
   const open = (n) => !n.resolved_at;
-  const shipped = notes.filter((n) => n.kind === 'shipped').map((n) => ({ who: name(n.member_id), body: n.body }));
-  const plans = notes.filter((n) => n.kind === 'plan').map((n) => ({ who: name(n.member_id), body: n.body }));
+  const shipped = notes.filter((n) => n.kind === 'shipped').map((n) => ({ who: name(n), body: n.body }));
+  const plans = notes.filter((n) => n.kind === 'plan').map((n) => ({ who: name(n), body: n.body }));
   const waiting = readerId == null ? [] : notes.filter((n) => (n.kind === 'ask' || n.kind === 'stuck') && open(n) && (n.mentions || []).includes(readerId) && n.member_id !== readerId)
-    .map((n) => ({ who: name(n.member_id), body: n.body }));
+    .map((n) => ({ who: name(n), body: n.body }));
   return {
     shipped, plans, waiting,
     counts: { shipped: shipped.length, stuck: notes.filter((n) => n.kind === 'stuck' && open(n)).length, asks: notes.filter((n) => n.kind === 'ask' && open(n)).length, notes: notes.length },

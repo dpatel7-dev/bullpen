@@ -6,10 +6,15 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
-# every floor opens the same page, which reads the floor from the address
+# every floor and every company opens the same app, which reads where you are from the address
 [[redirects]]
   from = "/p/*"
-  to = "/team.html"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/c/*"
+  to = "/app.html"
   status = 200
 
 [[headers]]

@@ -170,3 +170,65 @@ export async function suggestHelper(stuck: { by: string; text: string }, people:
   }
   return best ? { member_id: best.id, reason: `${best.name} posted about "${best.word}" recently.`, by: 'words' } : null;
 }
+
+// ---------- the weekly report ----------
+const REPORT_TOOL = {
+  name: 'write_report',
+  description: "Write the team's weekly report for whoever runs the team.",
+  input_schema: {
+    type: 'object',
+    properties: {
+      headline: { type: 'string', description: 'What the week was about, in at most 10 words. Plain, not cute.' },
+      summary: { type: 'string', description: 'Two or three sentences: what got done, what is in the way, anything that changed from last week. Use the numbers given, never new ones.' },
+      themes: {
+        type: 'array', maxItems: 4, description: 'Two to four groups of related work from the notes.',
+        items: { type: 'object', properties: { title: { type: 'string', description: 'At most 5 words.' }, body: { type: 'string', description: 'One or two sentences.' }, note_ids: { type: 'array', items: { type: 'integer' } } }, required: ['title', 'body', 'note_ids'] },
+      },
+      watch: {
+        type: 'array', maxItems: 4, description: 'Open stuck notes or open asks a lead should look at, oldest or most blocking first.',
+        items: { type: 'object', properties: { note_id: { type: 'integer' }, why: { type: 'string', description: 'Why it matters, at most 20 words.' } }, required: ['note_id', 'why'] },
+      },
+      next_week: { type: 'array', maxItems: 4, items: { type: 'string' }, description: 'What people said they plan to do next, from plan notes and standups. Short lines with names.' },
+    },
+    required: ['headline', 'summary', 'themes', 'watch', 'next_week'],
+  },
+};
+
+export type ReportFacts = {
+  team: string; week: string; totals: Record<string, number>; last_week_shipped: number;
+  notes: { id: number; by: string; floor?: string; kind: string; text: string; open: boolean; age_days: number }[];
+  plans: string[];
+};
+
+export function templateReport(f: ReportFacts) {
+  const t = f.totals;
+  const openOnes = f.notes.filter((n) => n.open && (n.kind === 'stuck' || n.kind === 'ask')).sort((a, b) => b.age_days - a.age_days);
+  return {
+    headline: t.shipped ? `${t.shipped} things shipped this week` : 'A quiet week',
+    summary: `${t.shipped} shipped, ${t.stuck} ${t.stuck === 1 ? 'blocker' : 'blockers'} raised and ${t.sorted} sorted. ${openOnes.length ? `${openOnes.length} still need someone.` : 'Nothing is stuck right now.'}`,
+    themes: [] as { title: string; body: string; note_ids: number[] }[],
+    watch: openOnes.slice(0, 4).map((n) => ({ note_id: n.id, why: n.age_days >= 2 ? `Open for ${n.age_days} days.` : '' })),
+    next_week: f.plans.slice(-4),
+  };
+}
+
+export async function writeReport(f: ReportFacts) {
+  if (!f.notes.length) return { report: templateReport(f), model: 'template' };
+  const system = `You write a short weekly report for the person who runs a team. They read it on Friday afternoon to know what happened and what needs them.\n\n${STYLE}\n- Do not rank people, praise or criticise anyone, or guess at anyone's effort. Report the work.`;
+  const out = await callTool(WRITER, system, REPORT_TOOL, `Here is the week for ${f.team}, as JSON. Write the report.\n\n${JSON.stringify(f)}`, 1400);
+  if (!out) return { report: templateReport(f), model: 'template' };
+  const w = out.input;
+  const ids = new Map(f.notes.map((n) => [n.id, n]));
+  const report = {
+    headline: S(w.headline, 90),
+    summary: S(w.summary, 600),
+    themes: (Array.isArray(w.themes) ? w.themes : []).slice(0, 4).map((t: any) => ({
+      title: S(t.title, 50), body: S(t.body, 300), note_ids: (Array.isArray(t.note_ids) ? t.note_ids : []).map(Number).filter((id: number) => ids.has(id)).slice(0, 8),
+    })).filter((t: any) => t.title && t.body),
+    watch: (Array.isArray(w.watch) ? w.watch : []).filter((x: any) => { const n = ids.get(Number(x.note_id)); return n && n.open && (n.kind === 'stuck' || n.kind === 'ask'); })
+      .slice(0, 4).map((x: any) => ({ note_id: Number(x.note_id), why: S(x.why, 160) })),
+    next_week: (Array.isArray(w.next_week) ? w.next_week : []).slice(0, 4).map((x: unknown) => S(x, 160)).filter(Boolean),
+  };
+  if (!report.headline || !report.summary) return { report: templateReport(f), model: 'template' };
+  return { report, model: out.model };
+}

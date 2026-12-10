@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bullpen</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f1f0ec">
+<link rel="icon" href="/img/copy.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script>
+  (function () { var p = null; try { p = localStorage.getItem('bullpen-look'); } catch (e) {} var h = new Date().getHours();
+    document.documentElement.setAttribute('data-look', p || (h >= 18 || h < 7 ? 'dark' : 'light')); })();
+</script>
+</head>
+<body class="in-app">
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="Your company and floors">
+    <a class="brand" href="/"><img src="/img/copy.png" alt="" width="26" height="26">bullpen</a>
+    <nav id="sidenav"></nav>
+    <div class="side-foot" id="sidefoot"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main class="main" id="main">
+    <header class="mbar">
+      <button class="menu" type="button" id="menu" aria-label="Open the menu" aria-controls="side" aria-expanded="false"><span></span></button>
+      <a class="brand" href="/"><img src="/img/copy.png" alt="" width="24" height="24">bullpen</a>
+    </header>
+    <header class="head" id="head" hidden>
+      <div class="titles">
+        <a class="crumb" id="crumb" hidden></a>
+        <h1 id="title"></h1>
+      </div>
+      <div class="head-acts" id="headacts"></div>
+      <nav class="tabs" id="tabs" aria-label="Views"></nav>
+    </header>
+    <div id="view"><p class="printing" id="loading"><b>Opening the office<span class="dots"></span></b></p></div>
+  </main>
+</div>
+<div id="modal"></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

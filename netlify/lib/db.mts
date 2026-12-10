@@ -64,19 +64,38 @@ export function cleanLook(v: any) {
   };
 }
 
-// who's at this desk: the key in their browser, checked against its scrambled copy
-export async function deskFor(db: Sql, slug: string, req: Request) {
-  const key = req.headers.get('x-desk-key') || '';
-  if (!/^[a-f0-9]{32,64}$/.test(key)) return null;
-  const [m] = await db`SELECT id, name, status FROM members WHERE pen = ${slug} AND key_hash = ${await sha256('desk:' + key)}`;
-  return m ? { id: num(m.id), name: String(m.name), status: String(m.status) } : null;
-}
 export const hashKey = (key: string) => sha256('desk:' + key);
+export const hashAdmin = (key: string) => sha256('admin:' + key);
+export const SLUG = /^[a-z0-9-]{4,60}$/;
+
+export function slugFor(name: string) {
+  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'floor';
+  const tail = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  return `${base}-${tail}`;
+}
+// short, readable invite codes (no 0/o, 1/l)
+export function inviteCode() {
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+}
+
+// Monday of the week a day falls in (days as YYYY-MM-DD)
+export function weekOf(day: string) {
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+export function addDays(day: string, n: number) {
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
 
 export const memberRow = (m: any) => ({
   id: num(m.id), name: m.name, look: parse(m.look) || {}, status: m.status, now_text: m.now_text || '', status_at: iso(m.status_at), bot: m.bot || null,
+  login: m.login || null,
 });
 export const noteRow = (n: any) => ({
   id: num(n.id), member_id: num(n.member_id), kind: n.kind, body: n.body, mentions: ints(n.mentions), helpers: ints(n.helpers),
   suggest: n.suggest ? parse(n.suggest) : null, resolved_at: iso(n.resolved_at), resolved_by: n.resolved_by == null ? null : num(n.resolved_by), created_at: iso(n.created_at),
+  source: n.source || null, link: n.link || null,
 });
